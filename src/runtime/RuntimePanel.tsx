@@ -66,6 +66,7 @@ export function RuntimePanel() {
   const setRunning = useActivityStore((s) => s.setRunning);
 
   const startDemo = useSessionStore((s) => s.startDemo);
+  const startScriptedLoop = useSessionStore((s) => s.startScriptedLoop);
   const stopActive = useSessionStore((s) => s.stopActive);
   const stopSession = useSessionStore((s) => s.stopSession);
   const detachAll = useSessionStore((s) => s.detachAll);
@@ -183,8 +184,17 @@ export function RuntimePanel() {
             className="h-6 px-2 rounded text-[10px] bg-accent/20 text-accent hover:bg-accent/30"
             onClick={() => startDemo()}
             disabled={running}
+            title="Scripted transcript. Does not call a model or execute tools."
           >
             Run demo
+          </button>
+          <button
+            className="h-6 px-2 rounded text-[10px] bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+            onClick={() => startScriptedLoop()}
+            disabled={running}
+            title="Real read_file, bash, and write_file. Each call waits for approval. No API key."
+          >
+            Scripted loop
           </button>
           <button
             className="h-6 px-2 rounded text-[10px] text-gray-300 hover:bg-white/5 border border-border"
@@ -431,8 +441,8 @@ export function RuntimePanel() {
       <div className="flex-1 min-h-0 overflow-y-auto">
         {events.length === 0 ? (
           <div className="p-6 text-center text-gray-600 text-xs space-y-1">
-            <div>No events — Run demo, Attach, Tail, Stdio, or a Grok turn</div>
-            <div className="text-[10px]">Sessions light matching graph nodes. A Grok turn needs a key; the app does not.</div>
+            <div>Run demo, Scripted loop, or a Grok loop when a key and model id are set</div>
+            <div className="text-[10px]">Tool calls from the loop or stdio wait for approval. A missing key does not call the network.</div>
           </div>
         ) : (
           <ul className="divide-y divide-border/40">

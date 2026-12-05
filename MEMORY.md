@@ -9,8 +9,8 @@ Newest at top of each section.
 ### Current focus
 
 - Soft product exit **G1–G6** met (shell through link persistence).
-- Grok graph runtime landed (optional key, Responses API, no tool loop). See `docs/GROK.md`.
-- **Next exact product work:** CP23 Tauri production hardening (G8).
+- Grok graph runtime plus kernel slice (K1–K3): executable tools, approval loop, harness file sync. Not a production agent.
+- **Next exact product work:** stdio tool results are not written back to stdin. CP23 Tauri packaging notes remain todo.
 
 ### Done
 
@@ -37,7 +37,8 @@ Newest at top of each section.
 
 ### 2026-12-05
 
-- Public README rewritten to CP22. Grok session transport on a named graph node.
+- Public README and Grok session transport on a named graph node.
+- K1–K3 merged in. Bash stays on the existing allowlist. A missing Grok key does not fetch. Harness sync uses feature_list.json and progress.md.
 
 ### 2026-11-21
 

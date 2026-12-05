@@ -1,4 +1,4 @@
-import type { GrokTurnInput } from "./client";
+import { buildGrokInstructions } from "../grokProtocol";
 import { useGraphStore } from "../../store/graphStore";
 
 export interface GrokTarget {
@@ -46,8 +46,11 @@ export function resolveGrokTarget(selectedId?: string | null): GrokTarget {
   return { label: "Grok", detail: "no agent node on the graph" };
 }
 
-/** System text is descriptive. This runtime does not execute graph tools. */
-export function grokTurnInput(prompt: string, nodeId?: string): GrokTurnInput[] {
+/** System text names this node. Tools run only after a human approves the call. */
+export function grokTurnInput(
+  prompt: string,
+  nodeId?: string
+): { role: "system" | "user"; content: string }[] {
   const graph = useGraphStore.getState().graph;
   const node = nodeId ? graph.nodes.find((n) => n.id === nodeId) : undefined;
   const siblings = graph.nodes
@@ -60,10 +63,9 @@ export function grokTurnInput(prompt: string, nodeId?: string): GrokTurnInput[] 
     siblings.length
       ? `Other agents on the graph: ${siblings.join(", ")}.`
       : "No other agents are on the graph.",
-    "This runtime sends a single turn to the xAI Responses API.",
-    "It does not execute tools, edit files, or run shell commands. Do not claim that you did.",
-    "Answer the operator directly.",
-  ].join(" ");
+    "This is a short multi-turn loop, not an official xAI integration.",
+    buildGrokInstructions(graph),
+  ].join("\n");
 
   return [
     { role: "system", content: system },

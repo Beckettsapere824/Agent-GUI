@@ -4,7 +4,7 @@ import type { NormalizedEvent } from "../runtime/transcript";
 
 export type SessionStatus = "idle" | "starting" | "running" | "stopped" | "error";
 
-export type SessionTransport = "demo" | "file-tail" | "stdio" | "grok" | "none";
+export type SessionTransport = "demo" | "file-tail" | "stdio" | "scripted" | "grok" | "none";
 
 export interface AgentSessionInfo {
   id: string;
@@ -51,8 +51,13 @@ export interface AgentRuntime {
   /** Spawn / stream process stdout as JSONL when host supports it. */
   attachStdio(opts: StdioAttachOptions): Promise<AgentSessionHandle>;
   /**
-   * One Grok turn (xAI Responses API). Missing key or model resolves to an
-   * error event and does not call the network.
+   * Multi-step tool loop with approval. No network. Executes read_file / write_file / bash.
+   */
+  attachScriptedLoop(label?: string): AgentSessionHandle;
+  /**
+   * Multi-turn xAI Responses loop on a graph agent. Missing key or model
+   * resolves to an error event and does not call the network. Tool calls
+   * wait for approval. Not an official xAI integration.
    */
   attachGrok(opts: GrokAttachOptions): Promise<AgentSessionHandle>;
   detach(id: string): void;

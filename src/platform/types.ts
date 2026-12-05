@@ -57,4 +57,11 @@ export interface Platform {
   saveProjectBlob(key: string, json: string): Promise<void>;
   loadProjectBlob(key: string): Promise<string | null>;
   watchPath(path: string, onEvent: (ev: FsWatchEvent) => void, intervalMs?: number): () => void;
+  /**
+   * Read feature_list.json or progress.md.
+   * `repo` = dev server file, `cwd` = Tauri process directory, `seed` = copy bundled with the UI.
+   */
+  readHarnessFile(name: string): Promise<{ text: string; source: "repo" | "cwd" | "seed" }>;
+  /** Write one of those two files. Does not invent a second schema. */
+  writeHarnessFile(name: string, content: string): Promise<"repo" | "cwd" | "memory">;
 }

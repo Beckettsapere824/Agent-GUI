@@ -10,6 +10,8 @@ export interface GraphNodeData {
   path?: string;
   status?: "idle" | "busy" | "running";
   active?: boolean;
+  /** Last real tool effect on this node (survives the highlight flash). */
+  effect?: string;
   /**
    * Preferred session transport for an agent node.
    * `grok` marks the xAI Responses runtime. `observe` is demo / file-tail / stdio.

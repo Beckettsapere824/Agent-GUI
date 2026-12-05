@@ -53,6 +53,7 @@ export function GraphWorkspace() {
   const redo = useGraphStore((s) => s.redo);
 
   const activeNodeIds = useActivityStore((s) => s.activeNodeIds);
+  const activeEdgeIds = useActivityStore((s) => s.activeEdgeIds);
   const running = useActivityStore((s) => s.running);
   const filterSessionId = useActivityStore((s) => s.filterSessionId);
   const activityEvents = useActivityStore((s) => s.events);
@@ -112,7 +113,7 @@ export function GraphWorkspace() {
           sessionNodeIds.has(e.target);
         const srcLive = !!activeNodeIds[e.source];
         const tgtLive = !!activeNodeIds[e.target];
-        const liveEdge = srcLive || tgtLive;
+        const liveEdge = !!activeEdgeIds[e.id] || srcLive || tgtLive;
         const color = liveEdge ? "#fbbf24" : baseColor;
         return {
           ...e,
@@ -127,7 +128,7 @@ export function GraphWorkspace() {
         };
       })
     );
-  }, [graph, selectedNodeId, activeNodeIds, running, sessionNodeIds]);
+  }, [graph, selectedNodeId, activeNodeIds, activeEdgeIds, running, sessionNodeIds]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

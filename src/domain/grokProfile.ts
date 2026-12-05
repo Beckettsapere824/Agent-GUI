@@ -37,7 +37,7 @@ export const grokProfileGraph: DomainGraph = {
       y: 70,
       data: {
         label: "grok-turn",
-        description: "One xAI Responses API turn. Does not run graph tools.",
+        description: "xAI Responses loop. Tool calls wait for approval, then run read_file, write_file, or allowlisted bash.",
       },
     },
     {
@@ -67,7 +67,7 @@ export const grokProfileHarness: HarnessModel = {
       path: "/",
       file: "HARNESS.md",
       summary:
-        "Two agents share this project.\n\nGrok is one named runtime (xAI Responses API, optional key).\nLocal Agent is observed through demo, file-tail, or stdio.\nNeither runtime executes the other's tools.",
+        "Two agents share this project.\n\nGrok is one named runtime (xAI Responses API, optional key). Approved tool calls use the graph tools.\nLocal Agent is observed through demo, file-tail, or stdio.",
       children: ["r-grok", "r-local"],
     },
     "r-grok": {
@@ -96,7 +96,7 @@ export const grokProfileHarness: HarnessModel = {
       path: "grok/turn/",
       file: "SKILL.md",
       summary:
-        "---\nname: grok-turn\ndescription: Single Responses API turn bound to the Grok graph node\n---\n\n# Grok turn\n\n- Endpoint: POST https://api.x.ai/v1/responses\n- Auth: XAI_API_KEY, optional at launch\n- Does not edit files or run shell\n- Model id is entered by the operator. This profile does not pin one.",
+        "---\nname: grok-turn\ndescription: Responses API loop bound to the Grok graph node\n---\n\n# Grok loop\n\n- Endpoint: POST https://api.x.ai/v1/responses\n- Auth: XAI_API_KEY, optional at launch. Missing key does not fetch.\n- Tool calls wait for approval, then may read_file, write_file, or run allowlisted bash\n- Model id is entered by the operator. This profile does not pin one.",
     },
     "g-local": {
       id: "g-local",

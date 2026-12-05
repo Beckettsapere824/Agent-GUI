@@ -5,7 +5,8 @@
 | CP0–CP21 | done | Shell → links + live edges |
 | CP22 | done | Persist link table in project snapshot |
 | Grok | done | Named graph agent + optional xAI Responses transport (`docs/GROK.md`) |
-| CP23 | next | Tauri hardening (native watch / packaging notes) |
+| K1–K3 | done | Executable tools, approval loop, harness file sync |
+| CP23 | todo | Tauri hardening (native watch / packaging notes) |
 
 ## CP22
 

@@ -3,6 +3,7 @@ import { useGraphStore } from "../store/graphStore";
 import { useHarnessStore } from "../store/harnessStore";
 import { useLinkStore } from "../store/linkStore";
 import { useOSStore } from "../store/osStore";
+import { ToolRunPanel } from "./ToolRunPanel";
 
 export function NodeInspector() {
   const selectedNodeId = useGraphStore((s) => s.selectedNodeId);
@@ -108,13 +109,17 @@ export function NodeInspector() {
         )}
 
         {node.kind === "tool" && (
-          <Field label="Category">
-            <input
-              className="w-full bg-[#0f1115] border border-border rounded px-2 py-1.5 text-gray-100 outline-none focus:border-accent"
-              value={d.category ?? ""}
-              onChange={(e) => updateNodeData(node.id, { category: e.target.value })}
-            />
-          </Field>
+          <>
+            <Field label="Category">
+              <input
+                className="w-full bg-[#0f1115] border border-border rounded px-2 py-1.5 text-gray-100 outline-none focus:border-accent"
+                value={d.category ?? ""}
+                onChange={(e) => updateNodeData(node.id, { category: e.target.value })}
+              />
+            </Field>
+            {d.description && <p className="text-[11px] text-gray-500 leading-snug">{d.description}</p>}
+            <ToolRunPanel nodeId={node.id} />
+          </>
         )}
 
         {node.kind === "skill" && (

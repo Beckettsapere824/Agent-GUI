@@ -1,19 +1,18 @@
-import type { NormalizedEvent } from "../../runtime/transcript";
+import { cancelSessionApprovals } from "../approval";
 import type { AgentSessionHandle, AgentSessionInfo, GrokAttachOptions, SessionListener } from "../types";
-import { requestGrokTurn } from "./client";
+import { runGrokLoop } from "../grokLoop";
 import {
   GROK_KEY_MISSING,
   GROK_MODEL_MISSING,
   GROK_PROMPT_MISSING,
   resolveGrokRequest,
 } from "./config";
-import { grokTurnInput } from "./target";
-
-const CHUNK = 420;
 
 /**
- * One Grok turn as an Agent OS session.
- * Events use the same path as demo / file-tail / stdio and carry the graph node id.
+ * Grok as an Agent OS session on one graph node.
+ * Missing key, model, or prompt emits an error and does not call the network.
+ * When those are set, a short multi-turn loop runs. Tool calls wait for approval
+ * and then use the same executor as a selected tool node.
  */
 export class GrokSession implements AgentSessionHandle {
   private id: string;
@@ -62,22 +61,20 @@ export class GrokSession implements AgentSessionHandle {
     this.runId += 1;
     this.abort?.abort();
     this.abort = null;
+    cancelSessionApprovals(this.id);
     if (this.status === "running" || this.status === "starting") this.status = "stopped";
   }
 
   private async run(runId: number, ac: AbortController, onEvents: SessionListener): Promise<void> {
     const nodeId = this.opts.nodeId;
     const alive = () => this.runId === runId && !ac.signal.aborted;
-    let failed = false;
 
     const fail = (message: string) => {
       if (!alive()) return;
-      failed = true;
       this.status = "error";
       this.error = message;
       this.lastEventAt = Date.now();
       onEvents([{ kind: "error", label: "Grok", detail: message, nodeId }]);
-      ac.abort();
     };
 
     const prompt = this.opts.prompt?.trim() ?? "";
@@ -100,107 +97,30 @@ export class GrokSession implements AgentSessionHandle {
       return;
     }
 
-    let textBuf = "";
-    let reasonBuf = "";
-    let sawDone = false;
-    let timer: number | null = null;
-
-    const flush = () => {
-      if (!alive()) return;
-      const batch: NormalizedEvent[] = [];
-      while (reasonBuf) {
-        const piece = reasonBuf.slice(0, CHUNK);
-        reasonBuf = reasonBuf.slice(CHUNK);
-        batch.push({ kind: "think", label: "reasoning", detail: piece, nodeId });
-      }
-      while (textBuf) {
-        const piece = textBuf.slice(0, CHUNK);
-        textBuf = textBuf.slice(CHUNK);
-        batch.push({ kind: "think", label: "Grok", detail: piece, nodeId });
-      }
-      if (!batch.length) return;
-      this.lastEventAt = Date.now();
-      onEvents(batch);
-    };
-
-    const schedule = () => {
-      if (timer != null) return;
-      timer = window.setTimeout(() => {
-        timer = null;
-        flush();
-      }, 320);
-    };
-
     this.status = "running";
-
-    try {
-      await requestGrokTurn({
-        apiKey: req.apiKey,
-        baseUrl: req.baseUrl,
-        model: req.model,
-        input: grokTurnInput(prompt, nodeId),
-        signal: ac.signal,
-        onDelta: (delta) => {
-          if (!alive() || failed) return;
-          if (delta.kind === "reasoning") {
-            reasonBuf += delta.text;
-            schedule();
-            return;
-          }
-          if (delta.kind === "text") {
-            textBuf += delta.text;
-            schedule();
-            return;
-          }
-          if (delta.kind === "tool") {
-            flush();
-            this.lastEventAt = Date.now();
-            onEvents([
-              {
-                kind: "tool",
-                label: delta.name,
-                detail: "Model requested a tool. This runtime does not execute it.",
-                nodeId,
-              },
-            ]);
-            return;
-          }
-          if (delta.kind === "error") {
-            flush();
-            fail(delta.message);
-            return;
-          }
-          sawDone = true;
-          flush();
-        },
-      });
-    } catch (e) {
-      if (timer != null) window.clearTimeout(timer);
-      if (!alive()) return;
-      if (isAbort(e)) {
-        if (!failed && (this.status === "running" || this.status === "starting")) this.status = "stopped";
-        return;
-      }
-      fail(e instanceof Error ? e.message : String(e));
-      return;
-    }
-
-    if (timer != null) window.clearTimeout(timer);
-    if (!alive() || failed) return;
-    flush();
-    this.status = "stopped";
-    this.lastEventAt = Date.now();
-    onEvents([
-      {
-        kind: "think",
-        label: "Done",
-        detail: sawDone ? `Grok turn complete (${req.model})` : `Grok stream ended (${req.model})`,
-        nodeId,
+    const result = await runGrokLoop({
+      sessionId: this.id,
+      prompt,
+      signal: ac.signal,
+      apiKey: req.apiKey,
+      model: req.model,
+      baseUrl: req.baseUrl,
+      nodeId,
+      onEvents: (batch) => {
+        if (!alive()) return;
+        this.lastEventAt = Date.now();
+        onEvents(batch);
       },
-    ]);
-  }
-}
+    });
 
-function isAbort(e: unknown): boolean {
-  return e instanceof Error && e.name === "AbortError";
+    if (!alive()) return;
+    if (result === "error") {
+      this.status = "error";
+      if (!this.error) this.error = "grok loop failed";
+    } else if (this.status === "running") {
+      this.status = "stopped";
+    }
+    this.lastEventAt = Date.now();
+    onEvents([]);
+  }
 }

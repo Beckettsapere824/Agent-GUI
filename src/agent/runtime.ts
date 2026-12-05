@@ -1,11 +1,15 @@
-import { DEMO_TRANSCRIPT, parseTranscript, type NormalizedEvent } from "../runtime/transcript";
+import { cancelSessionApprovals } from "./approval";
 import { GrokSession } from "./grok/session";
+import { runScriptedLoop } from "./scriptedLoop";
+import { DEMO_TRANSCRIPT, parseTranscript, type NormalizedEvent } from "../runtime/transcript";
+import { parseToolCallLine } from "../tools/parseCall";
 import type {
   AgentRuntime,
   AgentSessionHandle,
   AgentSessionInfo,
   GrokAttachOptions,
   SessionListener,
+  SessionStatus,
   StdioAttachOptions,
 } from "./types";
 
@@ -46,8 +50,8 @@ class DemoSession implements AgentSessionHandle {
     this.events.forEach((e, i) => {
       const t = window.setTimeout(() => {
         this.lastEventAt = Date.now();
-        onEvents([e]);
         if (i === this.events.length - 1) this.status = "stopped";
+        onEvents([e]);
       }, step * (i + 1));
       this.timers.push(t as unknown as number);
     });
@@ -206,6 +210,19 @@ class StdioSession implements AgentSessionHandle {
               onEvents([{ kind: "error", label: "stderr", detail: line.line.slice(0, 160) }]);
               return;
             }
+            const proposal = parseToolCallLine(line.line);
+            if (proposal) {
+              this.lastEventAt = Date.now();
+              onEvents([
+                {
+                  kind: "tool",
+                  label: proposal.name,
+                  detail: "tool_call",
+                  proposal,
+                },
+              ]);
+              return;
+            }
             const parsed = parseTranscript(line.line);
             if (parsed.events.length) {
               onEvents(parsed.events);
@@ -234,6 +251,77 @@ class StdioSession implements AgentSessionHandle {
   }
 }
 
+type LoopResult = "done" | "rejected" | "cancelled" | "error";
+
+/** Shared shell for the scripted loop and the Grok loop. */
+class LoopSession implements AgentSessionHandle {
+  private id: string;
+  private label: string;
+  private transport: "scripted" | "grok";
+  private status: SessionStatus = "idle";
+  private startedAt?: number;
+  private lastEventAt?: number;
+  private error?: string;
+  private abort: AbortController | null = null;
+  private run: (signal: AbortSignal, onEvents: SessionListener) => Promise<LoopResult>;
+
+  constructor(
+    label: string,
+    transport: "scripted" | "grok",
+    run: (signal: AbortSignal, onEvents: SessionListener) => Promise<LoopResult>
+  ) {
+    this.id = `sess-${++seq}`;
+    this.label = label;
+    this.transport = transport;
+    this.run = run;
+  }
+
+  info(): AgentSessionInfo {
+    return {
+      id: this.id,
+      label: this.label,
+      status: this.status,
+      transport: this.transport,
+      startedAt: this.startedAt,
+      lastEventAt: this.lastEventAt,
+      error: this.error,
+    };
+  }
+
+  start(onEvents: SessionListener): () => void {
+    this.stop();
+    this.status = "running";
+    this.startedAt = Date.now();
+    this.error = undefined;
+    const abort = new AbortController();
+    this.abort = abort;
+    const emit = (batch: NormalizedEvent[]) => {
+      this.lastEventAt = Date.now();
+      onEvents(batch);
+    };
+    void this.run(abort.signal, emit).then((result) => {
+      if (this.abort !== abort) return;
+      this.abort = null;
+      if (result === "error") {
+        this.status = "error";
+        if (!this.error) this.error = this.transport === "grok" ? "grok loop failed" : "loop failed";
+      } else if (this.status === "running") {
+        this.status = "stopped";
+      }
+      emit([]);
+    });
+    return () => this.stop();
+  }
+
+  stop(): void {
+    const abort = this.abort;
+    this.abort = null;
+    abort?.abort();
+    cancelSessionApprovals(this.id);
+    if (this.status === "running" || this.status === "starting") this.status = "stopped";
+  }
+}
+
 class LocalAgentRuntime implements AgentRuntime {
   private sessions = new Map<string, AgentSessionHandle>();
 
@@ -256,6 +344,16 @@ class LocalAgentRuntime implements AgentRuntime {
   async attachStdio(opts: StdioAttachOptions): Promise<AgentSessionHandle> {
     const h = new StdioSession(opts);
     this.sessions.set(h.info().id, h);
+    return h;
+  }
+
+  attachScriptedLoop(label = "scripted-loop"): AgentSessionHandle {
+    let sessionId = "";
+    const h = new LoopSession(label, "scripted", (signal, onEvents) =>
+      runScriptedLoop({ sessionId, signal, onEvents })
+    );
+    sessionId = h.info().id;
+    this.sessions.set(sessionId, h);
     return h;
   }
 

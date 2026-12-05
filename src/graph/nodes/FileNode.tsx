@@ -2,7 +2,7 @@ import { memo } from "react";
 import { Handle, Position, NodeProps } from "@xyflow/react";
 
 export const FileNode = memo(({ data }: NodeProps) => {
-  const d = data as { label: string; path?: string; active?: boolean; dimmed?: boolean };
+  const d = data as { label: string; path?: string; active?: boolean; dimmed?: boolean; effect?: string };
   const active = !!d.active;
   const dimmed = !!d.dimmed;
   return (
@@ -20,6 +20,9 @@ export const FileNode = memo(({ data }: NodeProps) => {
         <div className="text-xs font-medium text-gray-100 font-mono truncate max-w-[180px]">
           {d.path || d.label}
         </div>
+        {d.effect && (
+          <div className="text-[10px] text-amber-200/80 font-mono truncate max-w-[180px]">{d.effect}</div>
+        )}
       </div>
       <Handle type="target" position={Position.Left} className="!bg-amber-400 !w-2 !h-2" />
       <Handle type="source" position={Position.Right} className="!bg-amber-400 !w-2 !h-2" />

@@ -9,6 +9,10 @@ import type {
   StdioLine,
 } from "./types";
 import { checkCommand } from "./allowlist";
+import { isHarnessFileName } from "../harness/repoFiles";
+import { readRepoHarnessFile, writeRepoHarnessFile } from "./harnessDisk";
+import featureListSeed from "../../feature_list.json";
+import progressSeed from "../../progress.md?raw";
 
 const VIRTUAL: Record<string, string | null> = {
   "src/": null,
@@ -29,6 +33,8 @@ const VIRTUAL: Record<string, string | null> = {
     "---\nname: code-review\ndescription: Review patches\n---\n\n# Review\n",
   "sessions/": null,
   "sessions/demo.jsonl": "",
+  "feature_list.json": `${JSON.stringify(featureListSeed, null, 2)}\n`,
+  "progress.md": progressSeed.endsWith("\n") ? progressSeed : `${progressSeed}\n`,
 };
 
 const VMTIME: Record<string, number> = {};
@@ -88,6 +94,14 @@ export const webPlatform: Platform = {
 
   async readTextFile(path: string): Promise<string> {
     const p = path.replace(/\\/g, "/");
+    if (isHarnessFileName(p)) {
+      const disk = await readRepoHarnessFile(p);
+      if (disk != null) {
+        VIRTUAL[p] = disk;
+        touch(p);
+        return disk;
+      }
+    }
     if (VIRTUAL[p] != null) return VIRTUAL[p] as string;
     if (VIRTUAL[p] === "") return "";
     if (VIRTUAL[p + "/"] === null) throw new Error(`Is a directory: ${path}`);
@@ -98,6 +112,9 @@ export const webPlatform: Platform = {
     const p = path.replace(/\\/g, "/");
     VIRTUAL[p] = content;
     touch(p);
+    if (isHarnessFileName(p)) {
+      await writeRepoHarnessFile(p, content);
+    }
     let dir = parentDir(p);
     while (dir) {
       if (!(dir in VIRTUAL)) VIRTUAL[dir] = null;
@@ -192,6 +209,26 @@ export const webPlatform: Platform = {
 
   async loadProjectBlob(key: string): Promise<string | null> {
     return localStorage.getItem(`agent-os:${key}`);
+  },
+
+  async readHarnessFile(name: string): Promise<{ text: string; source: "repo" | "cwd" | "seed" }> {
+    if (!isHarnessFileName(name)) throw new Error(`not a harness file: ${name}`);
+    const disk = await readRepoHarnessFile(name);
+    if (disk != null) {
+      VIRTUAL[name] = disk;
+      touch(name);
+      return { text: disk, source: "repo" };
+    }
+    if (typeof VIRTUAL[name] === "string") return { text: VIRTUAL[name] as string, source: "seed" };
+    throw new Error(`File not found: ${name}`);
+  },
+
+  async writeHarnessFile(name: string, content: string): Promise<"repo" | "cwd" | "memory"> {
+    if (!isHarnessFileName(name)) throw new Error(`not a harness file: ${name}`);
+    VIRTUAL[name] = content;
+    touch(name);
+    const ok = await writeRepoHarnessFile(name, content);
+    return ok ? "repo" : "memory";
   },
 
   watchPath(path: string, onEvent: (ev: FsWatchEvent) => void, intervalMs = 800): () => void {

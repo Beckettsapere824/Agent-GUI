@@ -111,6 +111,18 @@ export function ensureBuiltinPalettePlugins() {
         },
       },
       {
+        id: "runtime-scripted",
+        group: "Runtime",
+        label: "Run scripted tool loop",
+        hint: "Approval gate, no API key",
+        keywords: ["loop", "tool", "approve", "scripted"],
+        run: () => {
+          openAppById("runtime");
+          useSessionStore.getState().startScriptedLoop();
+          close();
+        },
+      },
+      {
         id: "runtime-stop",
         group: "Runtime",
         label: "Stop active session",

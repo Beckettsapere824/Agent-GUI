@@ -96,9 +96,9 @@ export function GrokAttach() {
           className="h-7 px-2 rounded text-[10px] bg-sky-500/15 text-sky-200 border border-sky-500/30 hover:bg-sky-500/25 disabled:opacity-40"
           disabled={grokRunning || !prompt.trim()}
           onClick={run}
-          title="One Responses API turn on the target agent. Does not run tools."
+          title="Multi-turn Responses API loop. Tool calls wait for approval. Missing key does not call the network."
         >
-          {grokRunning ? "Running…" : "Run turn"}
+          {grokRunning ? "Running…" : "Run loop"}
         </button>
       </div>
 
@@ -108,7 +108,7 @@ export function GrokAttach() {
           className="h-7 flex-1 min-w-0 bg-[#0c0e14] border border-border rounded px-2 text-[11px] text-gray-200 outline-none"
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
-          placeholder="Prompt for this agent. One turn, no tools."
+          placeholder="Prompt for this agent. Tool calls wait for approval."
           aria-label="Grok prompt"
           onKeyDown={(e) => {
             if (e.key === "Enter" && prompt.trim() && !grokRunning) run();

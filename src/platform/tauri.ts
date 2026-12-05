@@ -11,6 +11,8 @@ import type {
   StdioLine,
 } from "./types";
 import { checkCommand } from "./allowlist";
+import { isHarnessFileName } from "../harness/repoFiles";
+import { readRepoHarnessFile, writeRepoHarnessFile } from "./harnessDisk";
 
 export const tauriPlatform: Platform = {
   kind: "tauri",
@@ -91,6 +93,22 @@ export const tauriPlatform: Platform = {
 
   async loadProjectBlob(key: string): Promise<string | null> {
     return invoke<string | null>("load_project_blob", { key });
+  },
+
+  async readHarnessFile(name: string): Promise<{ text: string; source: "repo" | "cwd" | "seed" }> {
+    if (!isHarnessFileName(name)) throw new Error(`not a harness file: ${name}`);
+    const disk = await readRepoHarnessFile(name);
+    if (disk != null) return { text: disk, source: "repo" };
+    const text = await tauriPlatform.readTextFile(name);
+    return { text, source: "cwd" };
+  },
+
+  async writeHarnessFile(name: string, content: string): Promise<"repo" | "cwd" | "memory"> {
+    if (!isHarnessFileName(name)) throw new Error(`not a harness file: ${name}`);
+    const posted = await writeRepoHarnessFile(name, content);
+    if (posted) return "repo";
+    await tauriPlatform.writeTextFile(name, content);
+    return "cwd";
   },
 
   watchPath(path: string, onEvent: (ev: FsWatchEvent) => void, intervalMs = 800): () => void {

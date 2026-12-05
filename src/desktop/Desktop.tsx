@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
+import { ApprovalDialog } from "../agent/ApprovalDialog";
 import { useOSStore } from "../store/osStore";
 import { useProjectStore } from "../store/projectStore";
+import { useHarnessTaskStore } from "../store/harnessTaskStore";
+import { useActivityStore } from "../store/activityStore";
 import { Window } from "./Window";
 import { Taskbar } from "./Taskbar";
 import { StatusBar } from "./StatusBar";
@@ -27,6 +30,12 @@ export function Desktop() {
   // Restore last project (graph + harness + profile/layout) once on mount
   useEffect(() => {
     useProjectStore.getState().loadLocal();
+    void useHarnessTaskStore.getState().load();
+  }, []);
+
+  useEffect(() => {
+    const id = window.setInterval(() => useActivityStore.getState().tick(), 400);
+    return () => clearInterval(id);
   }, []);
 
   return (
@@ -56,6 +65,7 @@ export function Desktop() {
         ))}
 
       <Taskbar />
+      <ApprovalDialog />
       <HelpOverlay open={helpOpen} onClose={() => setHelpOpen(false)} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
