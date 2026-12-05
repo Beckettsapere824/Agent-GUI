@@ -25,6 +25,7 @@ function scoreEvents(events: NormalizedEvent[]): Map<string, { score: number; re
   let research = 0;
   let web = 0;
   let sdd = 0;
+  let grok = 0;
 
   for (const e of events) {
     const hay = `${e.label} ${e.detail ?? ""} ${e.kind}`.toLowerCase();
@@ -36,6 +37,7 @@ function scoreEvents(events: NormalizedEvent[]): Map<string, { score: number; re
     if (hay.includes("web_search") || hay.includes("search")) web++;
     if (hay.includes("harness-sdd") || hay.includes("sdd") || hay.includes("design doc")) sdd++;
     if (hay.includes("readme") || hay.includes("architecture") || hay.includes("research")) research++;
+    if (e.label === "Grok" || e.label === "reasoning" || hay.includes("grok turn")) grok++;
   }
 
   if (writes > 0 || (shell > 0 && reads > 0)) {
@@ -46,6 +48,9 @@ function scoreEvents(events: NormalizedEvent[]): Map<string, { score: number; re
   }
   if (web > 0 || sdd > 0 || research > 0) {
     bump("research", web * 4 + sdd * 4 + research * 2 + reads, "search / SDD / docs");
+  }
+  if (grok > 0) {
+    bump("grok", 6, "Grok runtime turn");
   }
   if (events.length === 0) {
     bump("blank", 1, "empty transcript");

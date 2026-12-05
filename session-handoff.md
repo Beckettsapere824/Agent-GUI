@@ -2,11 +2,11 @@
 
 ## Last updated
 
-2026-11-21
+2026-12-05
 
 ## Active feature
 
-**CP22** / **H003** — completed this dialog.
+**GROK1** — public docs + Grok graph runtime, completed this dialog.
 
 Next candidate: **CP23** — Production Tauri hardening (`todo`)
 
@@ -20,16 +20,16 @@ Next candidate: **CP23** — Production Tauri hardening (`todo`)
 
 ## What was done
 
-- Read-only sync from agent-harness: lessons, push gate, exit criteria, assert_no_stub.
-- CP22: persist `links` in project snapshot + profile pair.
+- Rewrote the public README to CP0–CP22 and added `docs/GROK.md`.
+- Added a `grok` session transport and a Grok profile (one node beside a local agent). Missing key does not fetch.
 - **Did not modify** `Beckettsapere824/agent-harness`.
 
 ## What remains
 
-1. Set CP23 `in_progress` (only one active).
-2. Document Tauri vs web FS watch in README.
-3. Optional: deepen native `watch_path` if still stubbed.
-4. `./init.sh` + update evidence.
+1. Set CP23 `in_progress` (only one active) when that work starts.
+2. Document Tauri vs web FS watch in the packaging notes.
+3. Optional: deepen native `watch_path` if still thin.
+4. Do not require `XAI_API_KEY` for that work.
 
 ## Resume checklist
 

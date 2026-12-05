@@ -22,7 +22,7 @@ Portable lessons adapted from [agent-harness](https://github.com/Beckettsapere82
 
 ### File push / content integrity
 
-- See `docs/HARNESS_PUSH_GATE.md`. No PLACEHOLDER / stub content for critical paths.
+- See `docs/HARNESS_PUSH_GATE.md`. No placeholder or stub content for critical paths.
 - After any non-trivial push, verify file size + required markers when tools allow.
 
 ### Scope
@@ -37,6 +37,11 @@ Portable lessons adapted from [agent-harness](https://github.com/Beckettsapere82
 ---
 
 ## Lessons captured
+
+### 2026-12-05 — Public face and Grok
+
+1. **README lagged the roadmap** — Public README still said CP1 while CP22 was done. Mitigation: README status tracks ROADMAP, and Grok claims stay inside what `src/agent/grok/` actually does.
+2. **A Grok key must not be required to boot** — Missing `XAI_API_KEY` is an error event, not an exception, and the key is never committed.
 
 ### 2026-11-21 — Agent-GUI product
 

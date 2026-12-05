@@ -7,6 +7,7 @@ import {
   pickTextFile,
 } from "../domain/profilePair";
 import { useProjectStore } from "../store/projectStore";
+import { focusGrokAttach } from "../runtime/GrokAttach";
 import { useSessionStore } from "../store/sessionStore";
 import { LAYOUT_PRESETS, applyLayout } from "./layouts";
 import { registerPalettePlugin } from "./palettePlugins";
@@ -80,6 +81,11 @@ export function ensureBuiltinPalettePlugins() {
         run: () => {
           openAppById("runtime");
           const store = useSessionStore.getState();
+          if (p.kind === "grok") {
+            window.setTimeout(() => focusGrokAttach(), 80);
+            close();
+            return;
+          }
           void (async () => {
             if (p.kind === "demo") store.startDemo();
             else if (p.kind === "tail" && p.path) await store.attachTail(p.path);

@@ -4,6 +4,13 @@ Newest at top.
 
 ---
 
+### 2026-12-05 — public docs + Grok runtime
+- **Feature:** GROK1
+- **Outcome:** completed
+- **What advanced:** README matches CP22; Grok is a named graph runtime (`POST /v1/responses`) that no-ops cleanly without `XAI_API_KEY`. CI typechecks without secrets.
+- **Handoff quality:** clean
+- **Notes:** Next exact remains CP23 Tauri hardening. No key committed. No tool loop.
+
 ### 2026-11-21 ~20:50 HKT — duration ~35m
 - **Feature:** H003 + CP22
 - **Outcome:** completed

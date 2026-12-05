@@ -4,6 +4,7 @@
 |----|--------|--------|
 | CP0–CP21 | done | Shell → links + live edges |
 | CP22 | done | Persist link table in project snapshot |
+| Grok | done | Named graph agent + optional xAI Responses transport (`docs/GROK.md`) |
 | CP23 | next | Tauri hardening (native watch / packaging notes) |
 
 ## CP22

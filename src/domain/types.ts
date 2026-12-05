@@ -10,6 +10,11 @@ export interface GraphNodeData {
   path?: string;
   status?: "idle" | "busy" | "running";
   active?: boolean;
+  /**
+   * Preferred session transport for an agent node.
+   * `grok` marks the xAI Responses runtime. `observe` is demo / file-tail / stdio.
+   */
+  runtime?: "grok" | "observe";
 }
 
 export interface DomainNode {

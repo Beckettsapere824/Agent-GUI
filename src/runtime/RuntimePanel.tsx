@@ -3,6 +3,7 @@ import { ATTACH_PRESETS, type AttachPreset } from "../domain/attachPresets";
 import { applyProfile } from "../domain/profiles";
 import { useActivityStore } from "../store/activityStore";
 import { useSessionStore } from "../store/sessionStore";
+import { focusGrokAttach, GrokAttach } from "./GrokAttach";
 import { hintProfileFromEvents, type ProfileHint } from "./profileHints";
 import { parseTranscript } from "./transcript";
 import { SAMPLE_CLAUDE_CODE, SAMPLE_GENERIC } from "./samples";
@@ -41,6 +42,10 @@ async function runAttachPreset(
   }
   if (preset.kind === "stdio" && preset.command) {
     await api.attachStdio(preset.command, preset.cwd);
+    return;
+  }
+  if (preset.kind === "grok") {
+    focusGrokAttach();
   }
 }
 
@@ -221,6 +226,8 @@ export function RuntimePanel() {
           />
         </div>
       </div>
+
+      <GrokAttach />
 
       {sessions.length > 0 && (
         <div className="shrink-0 flex items-center gap-1.5 px-2 py-1 border-b border-border overflow-x-auto">
@@ -424,8 +431,8 @@ export function RuntimePanel() {
       <div className="flex-1 min-h-0 overflow-y-auto">
         {events.length === 0 ? (
           <div className="p-6 text-center text-gray-600 text-xs space-y-1">
-            <div>No events — Run demo, Attach, Tail, Stdio, or drop .jsonl</div>
-            <div className="text-[10px]">Sessions light matching graph nodes</div>
+            <div>No events — Run demo, Attach, Tail, Stdio, or a Grok turn</div>
+            <div className="text-[10px]">Sessions light matching graph nodes. A Grok turn needs a key; the app does not.</div>
           </div>
         ) : (
           <ul className="divide-y divide-border/40">

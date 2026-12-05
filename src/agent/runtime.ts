@@ -1,8 +1,10 @@
 import { DEMO_TRANSCRIPT, parseTranscript, type NormalizedEvent } from "../runtime/transcript";
+import { GrokSession } from "./grok/session";
 import type {
   AgentRuntime,
   AgentSessionHandle,
   AgentSessionInfo,
+  GrokAttachOptions,
   SessionListener,
   StdioAttachOptions,
 } from "./types";
@@ -253,6 +255,12 @@ class LocalAgentRuntime implements AgentRuntime {
 
   async attachStdio(opts: StdioAttachOptions): Promise<AgentSessionHandle> {
     const h = new StdioSession(opts);
+    this.sessions.set(h.info().id, h);
+    return h;
+  }
+
+  async attachGrok(opts: GrokAttachOptions): Promise<AgentSessionHandle> {
+    const h = new GrokSession(opts, `sess-${++seq}`);
     this.sessions.set(h.info().id, h);
     return h;
   }
