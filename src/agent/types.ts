@@ -4,7 +4,7 @@ import type { NormalizedEvent } from "../runtime/transcript";
 
 export type SessionStatus = "idle" | "starting" | "running" | "stopped" | "error";
 
-export type SessionTransport = "demo" | "file-tail" | "stdio" | "none";
+export type SessionTransport = "demo" | "file-tail" | "stdio" | "scripted" | "grok" | "none";
 
 export interface AgentSessionInfo {
   id: string;
@@ -37,5 +37,14 @@ export interface AgentRuntime {
   attachFileTail(path: string, label?: string): Promise<AgentSessionHandle>;
   /** Spawn / stream process stdout as JSONL when host supports it. */
   attachStdio(opts: StdioAttachOptions): Promise<AgentSessionHandle>;
+  /**
+   * Multi-step tool loop with approval. No network. Executes read_file / write_file / bash.
+   */
+  attachScriptedLoop(label?: string): AgentSessionHandle;
+  /**
+   * Multi-turn xAI Responses loop when a key is in memory. No key → one error event, no request.
+   * Not an official xAI integration.
+   */
+  attachGrok(opts: { prompt: string; label?: string }): AgentSessionHandle;
   detach(id: string): void;
 }

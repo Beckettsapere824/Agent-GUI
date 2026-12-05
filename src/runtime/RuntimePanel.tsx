@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ATTACH_PRESETS, type AttachPreset } from "../domain/attachPresets";
 import { applyProfile } from "../domain/profiles";
+import { useGrokConfig } from "../agent/credentials";
 import { useActivityStore } from "../store/activityStore";
 import { useSessionStore } from "../store/sessionStore";
 import { hintProfileFromEvents, type ProfileHint } from "./profileHints";
@@ -61,6 +62,15 @@ export function RuntimePanel() {
   const setRunning = useActivityStore((s) => s.setRunning);
 
   const startDemo = useSessionStore((s) => s.startDemo);
+  const startScriptedLoop = useSessionStore((s) => s.startScriptedLoop);
+  const startGrok = useSessionStore((s) => s.startGrok);
+  const apiKey = useGrokConfig((s) => s.apiKey);
+  const setApiKey = useGrokConfig((s) => s.setApiKey);
+  const grokModel = useGrokConfig((s) => s.model);
+  const setGrokModel = useGrokConfig((s) => s.setModel);
+  const [grokPrompt, setGrokPrompt] = useState(
+    "Read Cargo.toml with read_file, then summarize it in one sentence. Stay inside the bound paths."
+  );
   const stopActive = useSessionStore((s) => s.stopActive);
   const stopSession = useSessionStore((s) => s.stopSession);
   const detachAll = useSessionStore((s) => s.detachAll);
@@ -178,8 +188,17 @@ export function RuntimePanel() {
             className="h-6 px-2 rounded text-[10px] bg-accent/20 text-accent hover:bg-accent/30"
             onClick={() => startDemo()}
             disabled={running}
+            title="Scripted transcript. Does not call a model or execute tools."
           >
             Run demo
+          </button>
+          <button
+            className="h-6 px-2 rounded text-[10px] bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+            onClick={() => startScriptedLoop()}
+            disabled={running}
+            title="Real read_file, bash, and write_file. Each call waits for approval. No API key."
+          >
+            Scripted loop
           </button>
           <button
             className="h-6 px-2 rounded text-[10px] text-gray-300 hover:bg-white/5 border border-border"
@@ -220,6 +239,39 @@ export function RuntimePanel() {
             }}
           />
         </div>
+      </div>
+
+      <div className="shrink-0 flex flex-wrap items-center gap-1 px-2 py-1.5 border-b border-border bg-[#0f1115]">
+        <span className="text-[10px] text-gray-500">Grok</span>
+        <input
+          type="password"
+          autoComplete="off"
+          className="h-6 w-28 bg-[#0c0e14] border border-border rounded px-2 text-[10px] text-gray-300 outline-none"
+          placeholder="XAI_API_KEY"
+          value={apiKey}
+          onChange={(e) => setApiKey(e.target.value)}
+          title="Kept in memory for this tab. Not saved."
+        />
+        <input
+          className="h-6 w-28 bg-[#0c0e14] border border-border rounded px-2 text-[10px] text-gray-300 outline-none"
+          placeholder="model (optional)"
+          value={grokModel}
+          onChange={(e) => setGrokModel(e.target.value)}
+          title="Blank picks a text model from GET /v1/models"
+        />
+        <input
+          className="h-6 flex-1 min-w-[140px] bg-[#0c0e14] border border-border rounded px-2 text-[10px] text-gray-300 outline-none"
+          value={grokPrompt}
+          onChange={(e) => setGrokPrompt(e.target.value)}
+        />
+        <button
+          className="h-6 px-2 rounded text-[10px] border border-border text-gray-300 hover:bg-white/5 disabled:opacity-40"
+          disabled={running}
+          title="Minimal multi-turn POST /v1/responses. Not an official xAI integration. Empty key does not call the network."
+          onClick={() => startGrok(grokPrompt)}
+        >
+          Grok loop
+        </button>
       </div>
 
       {sessions.length > 0 && (
@@ -424,8 +476,8 @@ export function RuntimePanel() {
       <div className="flex-1 min-h-0 overflow-y-auto">
         {events.length === 0 ? (
           <div className="p-6 text-center text-gray-600 text-xs space-y-1">
-            <div>No events — Run demo, Attach, Tail, Stdio, or drop .jsonl</div>
-            <div className="text-[10px]">Sessions light matching graph nodes</div>
+            <div>Run demo (replay), Scripted loop (real tools), or Grok when a key is set</div>
+            <div className="text-[10px]">Tool calls from the loop or stdio wait for approval</div>
           </div>
         ) : (
           <ul className="divide-y divide-border/40">

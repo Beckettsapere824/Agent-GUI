@@ -1,8 +1,9 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { harnessFilesPlugin, xaiProxyPlugin } from "./vite.agentOsPlugins";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), harnessFilesPlugin(), xaiProxyPlugin()],
   clearScreen: false,
   server: {
     port: 1420,

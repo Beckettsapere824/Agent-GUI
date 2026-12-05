@@ -2,7 +2,7 @@ import { memo } from "react";
 import { Handle, Position, NodeProps } from "@xyflow/react";
 
 export const ToolNode = memo(({ data }: NodeProps) => {
-  const d = data as { label: string; category?: string; active?: boolean; dimmed?: boolean };
+  const d = data as { label: string; category?: string; active?: boolean; dimmed?: boolean; effect?: string };
   const active = !!d.active;
   const dimmed = !!d.dimmed;
   return (
@@ -19,6 +19,9 @@ export const ToolNode = memo(({ data }: NodeProps) => {
       </div>
       <div className="px-2.5 py-1.5">
         <div className="text-xs font-medium text-gray-100 font-mono">{d.label}</div>
+        {d.effect && (
+          <div className="text-[10px] text-emerald-200/80 font-mono truncate max-w-[180px]">{d.effect}</div>
+        )}
       </div>
       <Handle type="target" position={Position.Left} className="!bg-emerald-400 !w-2 !h-2" />
       <Handle type="source" position={Position.Right} className="!bg-emerald-400 !w-2 !h-2" />

@@ -19,6 +19,12 @@ export interface NormalizedEvent {
   nodeId?: string;
   /** Original timestamp if present (ms). Replay uses ordering, not wall clock. */
   ts?: number;
+  /** Set only for a live proposal (stdio). Demo transcripts leave this empty. */
+  proposal?: {
+    name: string;
+    arguments: Record<string, unknown>;
+    callId?: string;
+  };
 }
 
 export type TranscriptSource = "agent-os-demo" | "generic-jsonl" | "claude-code-ish";

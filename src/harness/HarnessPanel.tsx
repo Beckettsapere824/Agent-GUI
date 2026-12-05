@@ -1,4 +1,4 @@
-import { useMemo, memo } from "react";
+import { useMemo, memo, useState } from "react";
 import {
   ReactFlow,
   Background,
@@ -18,6 +18,7 @@ import { useLinkStore } from "../store/linkStore";
 import { useActivityStore } from "../store/activityStore";
 import { useOSStore } from "../store/osStore";
 import type { HarnessNodeKind } from "../domain/types";
+import { TasksView } from "./TasksView";
 
 const RootNode = memo(({ data, selected }: NodeProps) => {
   const d = data as { label: string; live?: boolean };
@@ -98,6 +99,7 @@ const layoutY: Record<HarnessNodeKind, number> = {
 };
 
 export function HarnessPanel() {
+  const [view, setView] = useState<"structure" | "tasks">("tasks");
   const model = useHarnessStore((s) => s.model);
   const selectedId = useHarnessStore((s) => s.selectedId);
   const select = useHarnessStore((s) => s.select);
@@ -183,7 +185,28 @@ export function HarnessPanel() {
     : [];
 
   return (
-    <div className="w-full h-full flex">
+    <div className="w-full h-full flex flex-col">
+      <div className="h-8 shrink-0 flex items-center gap-2 px-3 border-b border-border bg-[#12151c] text-[11px]">
+        <button
+          className={`h-6 px-2 rounded ${view === "tasks" ? "bg-sky-500/20 text-sky-300" : "text-gray-500"}`}
+          onClick={() => setView("tasks")}
+        >
+          Tasks
+        </button>
+        <button
+          className={`h-6 px-2 rounded ${view === "structure" ? "bg-sky-500/20 text-sky-300" : "text-gray-500"}`}
+          onClick={() => setView("structure")}
+        >
+          Structure
+        </button>
+        <span className="text-gray-600">feature_list.json is the task file. Structure is the disclosure sketch.</span>
+      </div>
+      {view === "tasks" ? (
+        <div className="flex-1 min-h-0">
+          <TasksView />
+        </div>
+      ) : (
+    <div className="flex-1 min-h-0 flex">
       <div className="flex-1 min-w-0 flex flex-col">
         <div className="h-8 shrink-0 flex items-center gap-3 px-3 border-b border-border bg-[#12151c] text-[11px] text-gray-400">
           <span className="text-sky-400 font-medium">Harness Structure</span>
@@ -293,6 +316,8 @@ export function HarnessPanel() {
           </div>
         )}
       </div>
+    </div>
+      )}
     </div>
   );
 }

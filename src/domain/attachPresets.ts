@@ -41,6 +41,14 @@ export const ATTACH_PRESETS: AttachPreset[] = [
     suggestedProfileId: "coding",
   },
   {
+    id: "stdio-tool-call",
+    name: "Stdio: tool_call",
+    description: "Print one read_file tool_call. Approval runs it on the graph. Result is not written back to stdin.",
+    kind: "stdio",
+    command: `echo '{"type":"tool_call","name":"read_file","arguments":{"path":"Cargo.toml"}}'`,
+    suggestedProfileId: "coding",
+  },
+  {
     id: "stdio-cargo",
     name: "Stdio: cargo check",
     description: "Stream cargo check output",

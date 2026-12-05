@@ -1,8 +1,11 @@
 import { create } from "zustand";
+import { cancelSessionApprovals } from "../agent/approval";
 import { agentRuntime } from "../agent/runtime";
 import type { AgentSessionInfo } from "../agent/types";
 import { autoMapEvent } from "../graph/autoMap";
 import type { NormalizedEvent } from "../runtime/transcript";
+import { approveAndRun } from "../tools/gate";
+import type { ToolCall } from "../tools/types";
 import { useActivityStore } from "./activityStore";
 
 interface SessionState {
@@ -16,6 +19,8 @@ interface SessionState {
   setActive: (id: string | null) => void;
   refresh: () => void;
   startDemo: () => void;
+  startScriptedLoop: () => void;
+  startGrok: (prompt: string) => void;
   attachTail: (path: string) => Promise<void>;
   attachStdio: (command: string, cwd?: string) => Promise<void>;
   stopSession: (id: string) => void;
@@ -28,10 +33,42 @@ const unsubs = new Map<string, () => void>();
 
 function ingest(batch: NormalizedEvent[], autoMap: boolean, sessionId: string) {
   for (const e of batch) {
+    if (e.proposal) {
+      void handleProposal(e.proposal, sessionId);
+      continue;
+    }
     let nodeId = e.nodeId;
     if (autoMap) nodeId = autoMapEvent(e) ?? nodeId;
-    useActivityStore.getState().push({ ...e, nodeId, sessionId });
+    useActivityStore.getState().push({
+      kind: e.kind,
+      label: e.label,
+      detail: e.detail,
+      nodeId,
+      sessionId,
+      ts: e.ts,
+    });
   }
+}
+
+/** Stdio tool_call lines use the same approval gate and executor as the model loop. */
+async function handleProposal(call: ToolCall, sessionId: string) {
+  useActivityStore.getState().push({
+    kind: "tool",
+    label: call.name,
+    detail: "awaiting approval",
+    sessionId,
+  });
+  const result = await approveAndRun(call, sessionId, "stdio");
+  if (result.decision === "reject") {
+    useActivityStore.getState().push({
+      kind: "error",
+      label: "rejected",
+      detail: "Human rejected the tool call. Session stopped. The tool did not run.",
+      sessionId,
+    });
+    useSessionStore.getState().stopSession(sessionId);
+  }
+  useSessionStore.getState().refresh();
 }
 
 function anyRunning(): boolean {
@@ -89,6 +126,16 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     bindHandle(agentRuntime.attachDemo(`demo-${Date.now().toString(36).slice(-4)}`));
   },
 
+  startScriptedLoop: () => {
+    if (get().exclusive) get().stopActive();
+    bindHandle(agentRuntime.attachScriptedLoop(`loop-${Date.now().toString(36).slice(-4)}`));
+  },
+
+  startGrok: (prompt) => {
+    if (get().exclusive) get().stopActive();
+    bindHandle(agentRuntime.attachGrok({ prompt, label: "grok" }));
+  },
+
   attachTail: async (path) => {
     if (get().exclusive) get().stopActive();
     const h = await agentRuntime.attachFileTail(path);
@@ -106,6 +153,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   },
 
   stopSession: (id) => {
+    cancelSessionApprovals(id);
     const u = unsubs.get(id);
     u?.();
     unsubs.delete(id);

@@ -10,6 +10,8 @@ export interface GraphNodeData {
   path?: string;
   status?: "idle" | "busy" | "running";
   active?: boolean;
+  /** Last real tool effect on this node (survives the highlight flash). */
+  effect?: string;
 }
 
 export interface DomainNode {

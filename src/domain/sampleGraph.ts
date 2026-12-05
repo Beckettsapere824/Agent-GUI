@@ -14,21 +14,33 @@ export const sampleDomainGraph: DomainGraph = {
       kind: "tool",
       x: 380,
       y: 60,
-      data: { label: "read_file", category: "fs" },
+      data: {
+        label: "read_file",
+        category: "fs",
+        description: "Executable read of a UTF-8 file. A reads edge limits the path to that file.",
+      },
     },
     {
       id: "tool-2",
       kind: "tool",
       x: 380,
       y: 160,
-      data: { label: "write_file", category: "fs" },
+      data: {
+        label: "write_file",
+        category: "fs",
+        description: "Executable write. A writes edge limits the path to that file. Content is read back.",
+      },
     },
     {
       id: "tool-3",
       kind: "tool",
       x: 380,
       y: 260,
-      data: { label: "bash", category: "shell" },
+      data: {
+        label: "bash",
+        category: "shell",
+        description: "Executable shell via the platform allowlist (pwd, ls, echo, git status/log/diff, cargo check/test/build, *--version).",
+      },
     },
     {
       id: "skill-1",

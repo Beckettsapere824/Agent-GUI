@@ -13,18 +13,28 @@ export interface ActivityEvent {
   detail?: string;
   /** Owning session when produced by AgentRuntime. */
   sessionId?: string;
+  /** Semantic edges this event lit (uses / reads / writes). */
+  edgeIds?: string[];
 }
 
 interface ActivityState {
   events: ActivityEvent[];
   activeNodeIds: Record<string, number>;
+  activeEdgeIds: Record<string, number>;
   running: boolean;
   mode: "live" | "replay" | "idle";
   replayIndex: number;
   /** null = show all sessions */
   filterSessionId: string | null;
   setFilterSessionId: (id: string | null) => void;
-  push: (e: Omit<ActivityEvent, "id" | "ts"> & { ts?: number }) => void;
+  push: (
+    e: Omit<ActivityEvent, "id" | "ts"> & {
+      ts?: number;
+      /** Extra nodes to light besides nodeId. */
+      nodeIds?: string[];
+      holdMs?: number;
+    }
+  ) => void;
   tick: () => void;
   clear: () => void;
   setRunning: (v: boolean) => void;
@@ -46,6 +56,7 @@ export const useActivityStore = create<ActivityState>()(
   immer((set, get) => ({
     events: [],
     activeNodeIds: {},
+    activeEdgeIds: {},
     running: false,
     mode: "idle",
     replayIndex: 0,
@@ -66,11 +77,23 @@ export const useActivityStore = create<ActivityState>()(
       set((state) => {
         const id = `evt-${++seq}`;
         const ts = e.ts ?? Date.now();
-        state.events.unshift({ ...e, id, ts });
+        const hold = e.holdMs ?? 1800;
+        const extra = e.nodeIds;
+        state.events.unshift({
+          id,
+          ts,
+          kind: e.kind,
+          label: e.label,
+          detail: e.detail,
+          nodeId: e.nodeId,
+          sessionId: e.sessionId,
+          edgeIds: e.edgeIds,
+        });
         if (state.events.length > 200) state.events.length = 200;
-        if (e.nodeId) {
-          state.activeNodeIds[e.nodeId] = ts + 1800;
-        }
+        const until = ts + hold;
+        const ids = [e.nodeId, ...(extra ?? [])].filter((n): n is string => !!n);
+        for (const nodeId of ids) state.activeNodeIds[nodeId] = until;
+        for (const edgeId of e.edgeIds ?? []) state.activeEdgeIds[edgeId] = until;
       }),
 
     tick: () =>
@@ -79,6 +102,9 @@ export const useActivityStore = create<ActivityState>()(
         for (const k of Object.keys(state.activeNodeIds)) {
           if (state.activeNodeIds[k] < now) delete state.activeNodeIds[k];
         }
+        for (const k of Object.keys(state.activeEdgeIds)) {
+          if (state.activeEdgeIds[k] < now) delete state.activeEdgeIds[k];
+        }
       }),
 
     clear: () =>
@@ -86,6 +112,7 @@ export const useActivityStore = create<ActivityState>()(
         clearReplayTimers();
         state.events = [];
         state.activeNodeIds = {};
+        state.activeEdgeIds = {};
         state.running = false;
         state.mode = "idle";
         state.replayIndex = 0;
@@ -102,6 +129,7 @@ export const useActivityStore = create<ActivityState>()(
         clearReplayTimers();
         state.events = [];
         state.activeNodeIds = {};
+        state.activeEdgeIds = {};
         state.running = false;
         state.mode = "idle";
         state.replayIndex = 0;
@@ -139,6 +167,7 @@ export const useActivityStore = create<ActivityState>()(
       set((state) => {
         state.events = [];
         state.activeNodeIds = {};
+        state.activeEdgeIds = {};
         state.running = true;
         state.mode = "replay";
         state.replayIndex = 0;

@@ -4,14 +4,18 @@
 
 ## Current
 
-- **Active feature:** CP22 / H003 complete this dialog.
-- **State:** Links persist in project snapshot; upstream harness hardening docs synced (read-only).
-- **Next exact:** Mark **CP23** `in_progress` in `feature_list.json`; document Tauri native FS watch vs web poll in README; smoke `npm run dev` web path unchanged.
+- **Active feature:** none in progress. K1, K2, and K3 are done. CP23 remains todo.
+- **State:** Tool nodes execute read_file, write_file, and allowlisted bash. A scripted loop and an optional Grok Responses client share one approval gate. The Tasks view reads and writes feature_list.json and progress.md. This is not a production agent and not an official xAI integration.
+- **Next exact:** Do not start MCP, a multi-provider SDK, or Grok Build hooks. The next kernel gap is writing a stdio tool result back to that process stdin. CP23 (Tauri packaging notes) is still the unfinished packaging item if that is the feature you pick.
 - **Blockers:** None.
 
 ---
 
 ## Recent
+
+### 2026-12-05
+
+- Kernel slice: semantic tools, approval-gated loop, harness file round-trip. Browser marked CP23 in_progress and a reload restored it; CP23 was returned to todo.
 
 ### 2026-11-21
 

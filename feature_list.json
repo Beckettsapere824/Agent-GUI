@@ -83,7 +83,52 @@
         "No regression on web demo"
       ],
       "evidence": "",
-      "notes": "Maps to EXIT G8."
+      "notes": "Maps to EXIT G8. Still todo after the kernel slice; not started."
+    },
+    {
+      "id": "K1",
+      "title": "Semantic tool nodes (read_file, write_file, bash)",
+      "status": "done",
+      "priority": 7,
+      "depends_on": ["CP22"],
+      "definition_of_done": [
+        "A selected tool node executes read_file, write_file, or bash against bound files, or refuses with a reason",
+        "reads, writes, and uses edges are named on the execution result",
+        "bash uses the existing platform allowlist",
+        "Sample graph tool labels are those executable names"
+      ],
+      "evidence": "2026-12-05 tests/kernel.test.ts. Browser: Run tool on read_file reported 'reads e7 → Cargo.toml · 42 bytes' and edges e1, e7.",
+      "notes": "Web file tools use the in-memory workspace. Bash is the existing allowlist, not a second shell."
+    },
+    {
+      "id": "K2",
+      "title": "Minimal tool loop with human approval",
+      "status": "done",
+      "priority": 8,
+      "depends_on": ["K1"],
+      "definition_of_done": [
+        "Scripted loop runs multiple tool steps through an approval dialog with no API key",
+        "Reject stops the loop and does not run that tool",
+        "Optional Grok loop calls POST /v1/responses only when a key is typed; empty key makes no request",
+        "A stdio tool_call line uses the same approval gate and executor",
+        "Demo transcript still runs with no key and does not execute tools"
+      ],
+      "evidence": "2026-12-05 browser: scripted loop approved read_file then reject on bash stopped before write_file; stdio preset opened the same dialog; empty-key Grok loop said it did not call api.x.ai.",
+      "notes": "Not an official xAI integration and not a production agent. Stdio tool results are not written back to process stdin. Loop cap is 6 model rounds."
+    },
+    {
+      "id": "K3",
+      "title": "GUI reads and writes feature_list.json and progress.md",
+      "status": "done",
+      "priority": 9,
+      "depends_on": ["H001"],
+      "definition_of_done": [
+        "Tasks view loads feature_list.json and the Current section of progress.md",
+        "Marking a feature in progress or done writes those files; done requires evidence",
+        "Reloading the app and reading only those files restores the status"
+      ],
+      "evidence": "2026-12-05 browser under npm run dev: marked CP23 in_progress, UI said saved in the repository, a full reload still showed IN_PROGRESS. CP23 was set back to todo afterwards because that packaging work is not done.",
+      "notes": "Same filenames and status rules as agent-harness. The agent-harness repo was not modified. Static preview without the dev server keeps an in-memory copy seeded at build time."
     }
   ]
 }

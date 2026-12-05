@@ -9,7 +9,8 @@ Newest at top of each section.
 ### Current focus
 
 - Soft product exit **G1–G6** met (shell through link persistence).
-- **Next exact product work:** CP23 Tauri production hardening (G8).
+- **Kernel slice (K1–K3) done:** executable tool nodes, approval loop, harness file sync. Not a production agent.
+- **Next exact product work:** stdio tool results are not written back to stdin. CP23 Tauri packaging notes remain todo.
 
 ### Done
 
@@ -33,6 +34,10 @@ Newest at top of each section.
 ---
 
 ## Log
+
+### 2026-12-05
+
+- K1–K3. Bash stays on the existing allowlist. Grok key is memory-only. Harness sync uses feature_list.json and progress.md only.
 
 ### 2026-11-21
 
