@@ -4,7 +4,7 @@ import type { NormalizedEvent } from "../runtime/transcript";
 
 export type SessionStatus = "idle" | "starting" | "running" | "stopped" | "error";
 
-export type SessionTransport = "demo" | "file-tail" | "stdio" | "none";
+export type SessionTransport = "demo" | "file-tail" | "stdio" | "grok" | "none";
 
 export interface AgentSessionInfo {
   id: string;
@@ -31,11 +31,29 @@ export interface StdioAttachOptions {
   label?: string;
 }
 
+/** One turn against the xAI Responses API, bound to a graph agent node. */
+export interface GrokAttachOptions {
+  prompt: string;
+  /** Model id from the Grok console. Empty is rejected without a network call. */
+  model: string;
+  /** Graph agent to light. Omitted when the graph has no agent node. */
+  nodeId?: string;
+  /** Turn-only override. Not written to the repo. */
+  apiKey?: string;
+  baseUrl?: string;
+  label?: string;
+}
+
 export interface AgentRuntime {
   listSessions(): AgentSessionInfo[];
   attachDemo(label?: string): AgentSessionHandle;
   attachFileTail(path: string, label?: string): Promise<AgentSessionHandle>;
   /** Spawn / stream process stdout as JSONL when host supports it. */
   attachStdio(opts: StdioAttachOptions): Promise<AgentSessionHandle>;
+  /**
+   * One Grok turn (xAI Responses API). Missing key or model resolves to an
+   * error event and does not call the network.
+   */
+  attachGrok(opts: GrokAttachOptions): Promise<AgentSessionHandle>;
   detach(id: string): void;
 }

@@ -1,4 +1,5 @@
 import type { DomainGraph, HarnessModel } from "./types";
+import { grokProfileGraph, grokProfileHarness } from "./grokProfile";
 import { sampleDomainGraph } from "./sampleGraph";
 import { sampleHarness } from "./sampleHarness";
 import { useGraphStore } from "../store/graphStore";
@@ -316,6 +317,13 @@ export const AGENT_PROFILES: AgentProfile[] = [
     description: "Single agent + empty harness root",
     graph: blankGraph,
     harness: blankHarness,
+  },
+  {
+    id: "grok",
+    name: "Grok",
+    description: "Grok node beside a local observe agent. Turns do not execute tools.",
+    graph: grokProfileGraph,
+    harness: grokProfileHarness,
   },
 ];
 

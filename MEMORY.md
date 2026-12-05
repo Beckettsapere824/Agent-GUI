@@ -9,6 +9,7 @@ Newest at top of each section.
 ### Current focus
 
 - Soft product exit **G1–G6** met (shell through link persistence).
+- Grok graph runtime landed (optional key, Responses API, no tool loop). See `docs/GROK.md`.
 - **Next exact product work:** CP23 Tauri production hardening (G8).
 
 ### Done
@@ -33,6 +34,10 @@ Newest at top of each section.
 ---
 
 ## Log
+
+### 2026-12-05
+
+- Public README rewritten to CP22. Grok session transport on a named graph node.
 
 ### 2026-11-21
 

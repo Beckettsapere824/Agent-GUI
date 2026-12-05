@@ -84,6 +84,22 @@
       ],
       "evidence": "",
       "notes": "Maps to EXIT G8."
+    },
+    {
+      "id": "GROK1",
+      "title": "Public docs plus a Grok graph runtime",
+      "status": "done",
+      "priority": 7,
+      "depends_on": ["CP22"],
+      "definition_of_done": [
+        "README describes the current CP0–CP22 shell, not an early checkpoint",
+        "A grok session transport calls POST https://api.x.ai/v1/responses only when a key and model id are set",
+        "Missing XAI_API_KEY does not throw on launch and does not fetch",
+        "Grok profile places a Grok node beside a local observe agent",
+        "docs/GROK.md states what is not wired (no bot, no tool loop, no official claim)"
+      ],
+      "evidence": "npm run build and npm run check:grok; missing-key path is synchronous in src/agent/grok/session.ts",
+      "notes": "Model id is operator-supplied. private:true stays, to block npm publish of the desktop app."
     }
   ]
 }

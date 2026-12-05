@@ -1,6 +1,6 @@
 /** Named session attach recipes (file tail / stdio / demo). */
 
-export type AttachPresetKind = "demo" | "tail" | "stdio";
+export type AttachPresetKind = "demo" | "tail" | "stdio" | "grok";
 
 export type AttachPreset = {
   id: string;
@@ -63,6 +63,13 @@ export const ATTACH_PRESETS: AttachPreset[] = [
     kind: "stdio",
     command: "git log -n 12 --oneline",
     suggestedProfileId: "research",
+  },
+  {
+    id: "grok-turn",
+    name: "Grok turn",
+    description: "Focus the Grok bar. Does not call the API by itself.",
+    kind: "grok",
+    suggestedProfileId: "grok",
   },
 ];
 

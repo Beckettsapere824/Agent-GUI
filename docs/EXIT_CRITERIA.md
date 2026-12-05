@@ -1,6 +1,6 @@
 # EXIT_CRITERIA.md — Measurable bars for Agent OS GUI
 
-Updated: 2026-11-21
+Updated: 2026-12-05
 
 Product bars for **Agent-GUI** (not the upstream agent-harness eval packs).
 
@@ -20,7 +20,7 @@ A production agent OS shell is ready when a developer can open the desktop, load
 | **G6** | Portable operating harness in-repo (AGENT.md … init/audit) | Met (H001) |
 | **G7** | `./init.sh` green on clean clone (`npm run build`) | Soft — confirm locally |
 | **G8** | Native Tauri desktop path production-hardened (FS notify, packaging) | Open |
-| **G9** | Real agent process attach beyond demo/replay (stdio/file-tail reliability) | Partial |
+| **G9** | Real agent attach beyond demo/replay | Partial — stdio and file-tail are in the tree; a Grok Responses turn can light one graph node when `XAI_API_KEY` is set, and stays off the network when it is not. Not a tool-executing agent loop. |
 
 ### Soft product exit
 
