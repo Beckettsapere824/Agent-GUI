@@ -1,4 +1,6 @@
 import type { DomainGraph } from "../domain/types";
+import { drainSseFrames } from "./grok/protocol";
+import { isEventStreamBody } from "./xaiTransport";
 import { fileBindings, findToolNode } from "../tools/bindings";
 import type { ToolCall } from "../tools/types";
 
@@ -44,6 +46,34 @@ export const GROK_TOOL_DEFS = [
     },
   },
 ] as const;
+
+/**
+ * Per-round output cap for this app. Not an API maximum.
+ * A lower cap was cutting reasoning models off mid tool call.
+ */
+export const GROK_MAX_OUTPUT_TOKENS = 4096;
+
+/**
+ * Body for one Responses API round.
+ * `store: false` means the follow-up must replay items. `previous_response_id`
+ * only continues a response xAI kept, so this body never sends it.
+ * `stream: true` matches the current Responses guide. Function calls still
+ * arrive whole; `response.completed` carries the final response.
+ * https://docs.x.ai/developers/model-capabilities/text/streaming
+ * https://docs.x.ai/developers/tools/function-calling
+ */
+export function grokResponsesBody(model: string, input: unknown[]): Record<string, unknown> {
+  return {
+    model,
+    input,
+    tools: GROK_TOOL_DEFS,
+    tool_choice: "auto",
+    parallel_tool_calls: false,
+    max_output_tokens: GROK_MAX_OUTPUT_TOKENS,
+    store: false,
+    stream: true,
+  };
+}
 
 export function bindingSummary(graph: DomainGraph): string {
   const lines: string[] = [];
@@ -143,6 +173,15 @@ export function parseGrokResponse(text: string): ParsedGrokResponse {
     return { ...empty, error: message };
   }
 
+  const status = typeof body.status === "string" ? body.status : "";
+  if (status === "failed" || status === "incomplete") {
+    return {
+      ...empty,
+      error: responseStopMessage(status, body),
+      outputText: collectOutputText(body).slice(0, 400),
+    };
+  }
+
   const outputItems = Array.isArray(body.output) ? body.output : [];
   const calls: GrokFunctionCall[] = [];
   const texts: string[] = [];
@@ -152,14 +191,8 @@ export function parseGrokResponse(text: string): ParsedGrokResponse {
     const rec = asRecord(item);
     if (!rec) return;
     if (rec.type === "function_call") {
-      const callId = typeof rec.call_id === "string" ? rec.call_id : "";
-      const name = typeof rec.name === "string" ? rec.name : "";
-      if (!name) return;
-      calls.push({
-        callId: callId || `missing-call-id-${index}`,
-        name,
-        arguments: parseArgs(rec.arguments),
-      });
+      const call = functionCallFromItem(rec, index);
+      if (call) calls.push(call);
       return;
     }
     if (rec.type === "message" || rec.type === "output_text") {
@@ -175,6 +208,136 @@ export function parseGrokResponse(text: string): ParsedGrokResponse {
     calls,
     outputItems,
   };
+}
+
+function functionCallFromItem(rec: Record<string, unknown>, index: number): GrokFunctionCall | null {
+  if (rec.type !== "function_call") return null;
+  const name = typeof rec.name === "string" ? rec.name : "";
+  if (!name) return null;
+  const callId = typeof rec.call_id === "string" ? rec.call_id : "";
+  return {
+    callId: callId || `missing-call-id-${index}`,
+    name,
+    arguments: parseArgs(rec.arguments),
+  };
+}
+
+function collectOutputText(body: Record<string, unknown>): string {
+  const texts: string[] = [];
+  if (typeof body.output_text === "string" && body.output_text.trim()) texts.push(body.output_text);
+  const output = Array.isArray(body.output) ? body.output : [];
+  for (const item of output) {
+    const rec = asRecord(item);
+    if (!rec) continue;
+    if (rec.type === "message" || rec.type === "output_text") {
+      const t = textFromContent(rec.content ?? rec.text);
+      if (t.trim()) texts.push(t);
+    }
+  }
+  return texts.join("\n").trim();
+}
+
+function responseStopMessage(status: string, body: Record<string, unknown>): string {
+  const details = asRecord(body.incomplete_details);
+  const reason = details && typeof details.reason === "string" ? details.reason : "";
+  const err = body.error;
+  const message =
+    typeof err === "string"
+      ? err
+      : (asRecord(err)?.message as string | undefined) || "";
+  const extra = [reason, message].filter(Boolean).join(" — ");
+  const lead =
+    status === "incomplete"
+      ? "xAI marked the response incomplete. Partial tool calls were not run."
+      : "xAI marked the response failed. Tool calls were not run.";
+  return extra ? `${lead} ${extra}` : lead;
+}
+
+/**
+ * Reduce a Responses API SSE body.
+ * `response.completed` is authoritative when its response includes `output`
+ * (the streaming guide says that event carries the complete response).
+ * Function calls are taken from that output, or from `response.output_item.done`
+ * when the completed payload omits `output`. An incomplete or failed response
+ * does not yield executable calls.
+ */
+export function parseResponsesStream(sse: string): ParsedGrokResponse {
+  const normalized = sse.endsWith("\n\n") ? sse : `${sse}\n\n`;
+  const { frames } = drainSseFrames(normalized);
+  const texts: string[] = [];
+  const slots = new Map<string, Record<string, unknown>>();
+  let completed: Record<string, unknown> | null = null;
+  let stop: { status: string; body: Record<string, unknown> } | null = null;
+
+  for (let frameIndex = 0; frameIndex < frames.length; frameIndex += 1) {
+    const frame = frames[frameIndex];
+    let payload: unknown;
+    try {
+      payload = JSON.parse(frame.data) as unknown;
+    } catch {
+      continue;
+    }
+    const o = asRecord(payload);
+    if (!o) continue;
+    const type = typeof o.type === "string" ? o.type : frame.event ?? "";
+    if (type === "response.output_text.delta" && typeof o.delta === "string") {
+      texts.push(o.delta);
+      continue;
+    }
+    if (type === "response.output_item.added" || type === "response.output_item.done") {
+      const item = asRecord(o.item);
+      if (!item || item.type !== "function_call") continue;
+      const index = typeof o.output_index === "number" ? o.output_index : frameIndex;
+      const key = typeof item.call_id === "string" && item.call_id ? item.call_id : `out-${index}`;
+      if (type === "response.output_item.done" || !slots.has(key)) slots.set(key, item);
+      continue;
+    }
+    if (type === "response.failed" || type === "error") {
+      stop = { status: "failed", body: o };
+      continue;
+    }
+    if (type === "response.incomplete") {
+      const response = asRecord(o.response) ?? o;
+      stop = { status: "incomplete", body: response };
+      continue;
+    }
+    if (type === "response.completed") {
+      const response = asRecord(o.response);
+      if (response) completed = response;
+    }
+  }
+
+  if (stop) {
+    return {
+      ok: false,
+      error: responseStopMessage(stop.status, stop.body),
+      outputText: (texts.join("") || collectOutputText(stop.body)).slice(0, 400),
+      calls: [],
+      outputItems: [],
+    };
+  }
+
+  if (completed && Array.isArray(completed.output)) {
+    const parsed = parseGrokResponse(JSON.stringify(completed));
+    if (parsed.ok && !parsed.outputText && texts.length) {
+      return { ...parsed, outputText: texts.join("").trim() };
+    }
+    return parsed;
+  }
+
+  const output = [...slots.values()];
+  return parseGrokResponse(
+    JSON.stringify({
+      status: "completed",
+      output_text: texts.join(""),
+      output,
+    })
+  );
+}
+
+export function parseXaiPayload(text: string, contentType = ""): ParsedGrokResponse {
+  if (isEventStreamBody(contentType, text)) return parseResponsesStream(text);
+  return parseGrokResponse(text);
 }
 
 export function toolCallFromGrok(call: GrokFunctionCall): ToolCall {

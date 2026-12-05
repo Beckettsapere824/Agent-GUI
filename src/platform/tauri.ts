@@ -9,8 +9,11 @@ import type {
   RunCommandResult,
   StdioEnd,
   StdioLine,
+  XaiHostResult,
+  XaiKeyLocation,
 } from "./types";
 import { checkCommand } from "./allowlist";
+import { classifyNativeWatchKind, nativeWatchEventKind } from "./watchMode";
 import { isHarnessFileName } from "../harness/repoFiles";
 import { readRepoHarnessFile, writeRepoHarnessFile } from "./harnessDisk";
 
@@ -127,13 +130,61 @@ export const tauriPlatform: Platform = {
     return "cwd";
   },
 
+  async xaiKeyStatus(): Promise<XaiKeyLocation> {
+    const status = await invoke<string>("xai_key_status");
+    if (status === "env" || status === "file") return status;
+    return "missing";
+  },
+
+  async xaiFetch(args): Promise<XaiHostResult> {
+    let unlisten: UnlistenFn | null = null;
+    const onAbort = () => {
+      void invoke("xai_cancel", { requestId: args.requestId }).catch(() => undefined);
+    };
+    if (args.signal?.aborted) {
+      throw abortError();
+    }
+    args.signal?.addEventListener("abort", onAbort);
+    try {
+      unlisten = await listen<{ requestId: string; chunk: string }>("agent-os://xai-chunk", (e) => {
+        if (e.payload?.requestId === args.requestId && e.payload.chunk) args.onChunk?.(e.payload.chunk);
+      });
+      const result = await invoke<XaiHostResult>("xai_fetch", {
+        requestId: args.requestId,
+        path: args.path,
+        key: args.key,
+        body: args.body ?? null,
+      });
+      if (result.cancelled || args.signal?.aborted) throw abortError();
+      return result;
+    } catch (e) {
+      if (args.signal?.aborted) throw abortError();
+      const message = e instanceof Error ? e.message : String(e);
+      if (/cancelled/i.test(message)) throw abortError();
+      if (/timeout/i.test(message)) {
+        return { status: 0, text: "", contentType: "", keySource: "missing", timedOut: true };
+      }
+      return {
+        status: 0,
+        text: message.replace(/key_missing/g, "No XAI_API_KEY on the desktop process."),
+        contentType: "text/plain",
+        keySource: "missing",
+      };
+    } finally {
+      args.signal?.removeEventListener("abort", onAbort);
+      if (unlisten) unlisten();
+    }
+  },
+
   watchPath(path: string, onEvent: (ev: FsWatchEvent) => void, intervalMs = 800): () => void {
     const watchId = `w-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
     let unlisten: UnlistenFn | null = null;
     let cancelled = false;
     let pollUnsub: (() => void) | null = null;
+    let fellBack = false;
 
     const startPoll = () => {
+      if (pollUnsub || cancelled) return;
       let lastKey = "";
       const tick = async () => {
         try {
@@ -157,34 +208,50 @@ export const tauriPlatform: Platform = {
       pollUnsub = () => clearInterval(id);
     };
 
+    const fallbackToPoll = () => {
+      if (cancelled || fellBack) return;
+      fellBack = true;
+      if (unlisten) {
+        unlisten();
+        unlisten = null;
+      }
+      void invoke("unwatch_path_native", { watchId }).catch(() => undefined);
+      startPoll();
+    };
+
     void (async () => {
       try {
         unlisten = await listen<{ watchId: string; path: string; kind: string }>(
           "agent-os://fs-event",
           (e) => {
-            if (cancelled || e.payload?.watchId !== watchId) return;
-            const k = e.payload.kind;
-            if (k.startsWith("error")) return;
-            const kind: FsWatchEvent["kind"] =
-              k === "create" || k === "modify" || k === "remove" ? k : "unknown";
+            if (cancelled || fellBack || e.payload?.watchId !== watchId) return;
+            const raw = e.payload.kind ?? "";
+            if (classifyNativeWatchKind(raw) === "fallback") {
+              fallbackToPoll();
+              return;
+            }
+            const kind = nativeWatchEventKind(raw);
+            if (!kind) return;
             onEvent({ path: e.payload.path || path, kind });
           }
         );
         await invoke("watch_path_native", { path, watchId });
       } catch {
-        if (unlisten) {
-          void unlisten();
-          unlisten = null;
-        }
-        startPoll();
+        fallbackToPoll();
       }
     })();
 
     return () => {
       cancelled = true;
-      if (unlisten) void unlisten();
+      if (unlisten) unlisten();
       pollUnsub?.();
       void invoke("unwatch_path_native", { watchId }).catch(() => undefined);
     };
   },
 };
+
+function abortError(): Error {
+  const error = new Error("aborted");
+  error.name = "AbortError";
+  return error;
+}

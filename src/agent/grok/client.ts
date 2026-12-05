@@ -1,5 +1,8 @@
 /**
- * Thin fetch client for one xAI Responses API turn.
+ * Older one-shot streaming helper. The live loop and the packaged app use
+ * `src/agent/xaiClient.ts` (Rust command on the desktop, Vite proxy only in
+ * `npm run dev`). This file still parses the documented SSE events.
+ *
  *
  * POST {base}/responses
  * https://docs.x.ai/developers/rest-api-reference/inference/responses

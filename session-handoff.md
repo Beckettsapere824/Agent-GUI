@@ -6,17 +6,17 @@
 
 ## Active feature
 
-**GROK1** and **K1–K4** are done. No feature is `in_progress`.
+**CP23** is done. No feature is `in_progress`.
 
-**CP23** remains `todo` (Tauri packaging notes). Do not treat it as started.
+GROK1 and K1–K4 stay done. The desktop cut is unsigned: no auto-update, no crash telemetry, no code signing.
 
 ## Timing
 
 | Field | Value |
 |-------|-------|
-| Last run duration | one inspect and handoff slice |
+| Last run duration | CP23 desktop cut |
 | Feature started | 2026-12-05 |
-| Expected remaining | CP23 if that packaging work is chosen |
+| Expected remaining | signing, auto-update, and crash telemetry are out of this cut |
 
 ## What was done
 
@@ -30,9 +30,10 @@
 
 ## What remains
 
-1. CP23 packaging notes are still todo. Do not require `XAI_API_KEY` for that work.
-2. Do not start MCP, multi-provider SDKs, or Grok Build hooks in the name of this slice.
+1. Signed installers, auto-update, and crash telemetry are not in the tree. `docs/RELEASE.md` says how to cut an unsigned draft release. Do not push a tag until `npm run tauri:build` has succeeded on a machine you trust.
+2. Do not start MCP, multi-provider SDKs, or Grok Build hooks.
 3. Web stdin is not an OS pipe. Do not describe the synthetic hold as a real process.
+4. Do not claim an official xAI integration.
 
 ## Resume checklist
 

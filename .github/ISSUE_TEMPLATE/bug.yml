@@ -1,0 +1,29 @@
+name: Bug
+description: Something in Agent OS broke
+labels: []
+body:
+  - type: textarea
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what the window did instead.
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: How were you running it
+      options:
+        - npm run dev
+        - npm run preview
+        - npm run tauri:dev
+        - packaged build
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Key
+      description: Say only whether a key was set. Do not paste the key.
+      placeholder: no key / pasted / VITE_XAI_API_KEY / XAI_API_KEY / key file
+  - type: textarea
+    attributes:
+      label: Logs
+      description: Event list text or a terminal excerpt. Redact secrets first.

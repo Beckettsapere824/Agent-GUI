@@ -6,7 +6,10 @@ import {
   grokStatus,
   saveGrokLocal,
 } from "../agent/grok/config";
+import { lookupGrokModel } from "../agent/grok/models";
 import { resolveGrokTarget } from "../agent/grok/target";
+import { getPlatform, isTauriRuntime } from "../platform";
+import type { XaiKeyLocation } from "../platform/types";
 import { useGraphStore } from "../store/graphStore";
 import { useSessionStore } from "../store/sessionStore";
 
@@ -24,7 +27,28 @@ export function GrokAttach() {
 
   const [rev, setRev] = useState(0);
   const status = useMemo(() => grokStatus(), [rev]);
+  const [hostKey, setHostKey] = useState<XaiKeyLocation>("missing");
   const target = useMemo(() => resolveGrokTarget(selectedNodeId), [graph, selectedNodeId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      if (!isTauriRuntime()) {
+        if (!cancelled) setHostKey("missing");
+        return;
+      }
+      try {
+        const platform = await getPlatform();
+        const next = (await platform.xaiKeyStatus?.()) ?? "missing";
+        if (!cancelled) setHostKey(next);
+      } catch {
+        if (!cancelled) setHostKey("missing");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [rev]);
 
   const [model, setModel] = useState(status.model);
   const [prompt, setPrompt] = useState("");
@@ -44,12 +68,18 @@ export function GrokAttach() {
     (s) => s.transport === "grok" && (s.status === "running" || s.status === "starting")
   );
 
+  const hostHasKey = hostKey === "env" || hostKey === "file";
+  const hasKey = status.hasKey || hostHasKey;
   const keyLabel =
     status.keySource === "env"
-      ? "key: env"
+      ? "key: dev env"
       : status.keySource === "local"
         ? "key: this machine"
-        : "no key";
+        : hostKey === "env"
+          ? "key: process env"
+          : hostKey === "file"
+            ? "key: key file"
+            : "no key";
 
   const run = () => {
     setLocalError(null);
@@ -75,7 +105,7 @@ export function GrokAttach() {
         <span className="text-[11px] font-medium text-sky-300">Grok</span>
         <span
           className={`text-[10px] px-1.5 py-0.5 rounded border ${
-            status.hasKey
+            hasKey
               ? "border-emerald-500/30 text-emerald-300"
               : "border-amber-500/40 text-amber-300"
           }`}
@@ -91,6 +121,26 @@ export function GrokAttach() {
           spellCheck={false}
           aria-label="Grok model id"
         />
+        <button
+          type="button"
+          className="h-7 px-2 rounded text-[10px] border border-border text-gray-300 hover:bg-white/5 disabled:opacity-40"
+          disabled={grokRunning}
+          title="GET /v1/models. Does nothing when no key is set."
+          onClick={() => {
+            setLocalError(null);
+            void lookupGrokModel({ apiKey: apiKey.trim() || undefined }).then((found) => {
+              if (found.model) {
+                setModel(found.model);
+                saveGrokLocal({ model: found.model });
+                setRev((n) => n + 1);
+                return;
+              }
+              if (found.error) setLocalError(found.error);
+            });
+          }}
+        >
+          Models
+        </button>
         <button
           type="button"
           className="h-7 px-2 rounded text-[10px] bg-sky-500/15 text-sky-200 border border-sky-500/30 hover:bg-sky-500/25 disabled:opacity-40"
@@ -116,7 +166,7 @@ export function GrokAttach() {
         />
       </div>
 
-      {(!status.hasKey || showKey) && (
+      {(!hasKey || showKey) && (
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="password"
@@ -151,7 +201,7 @@ export function GrokAttach() {
         >
           Apply Grok profile
         </button>
-        {status.hasKey && !showKey && (
+        {hasKey && !showKey && (
           <button type="button" className="hover:text-gray-300" onClick={() => setShowKey(true)}>
             Different key
           </button>
@@ -171,11 +221,13 @@ export function GrokAttach() {
       </div>
 
       <p className="text-[10px] text-gray-600 leading-snug">
-        Model ids change. Copy the current id from the Grok console. Nothing is sent until you run a
-        turn, and a missing key does not close the app.
+        Model ids change. Copy one from the Grok console, or use Models when a key is set. Nothing is
+        sent until you run a loop, and a missing key does not close the app.
+        {hostKey === "file" ? " Desktop key file: ~/.agent-os/xai_api_key." : ""}
+        {hostKey === "env" ? " Desktop process key: XAI_API_KEY." : ""}
       </p>
 
-      {!status.hasKey && !apiKey.trim() && (
+      {!hasKey && !apiKey.trim() && (
         <p className="text-[10px] text-amber-300/90 leading-snug">{GROK_KEY_MISSING}</p>
       )}
       {localError && <p className="text-[10px] text-red-400 leading-snug">{localError}</p>}

@@ -27,6 +27,9 @@ if [[ -f package.json ]]; then
       echo "== npm install =="
       npm install --no-audit --no-fund
     fi
+    echo "== npm test =="
+    npm test
+    echo "OK: npm test"
     echo "== npm run build =="
     npm run build
     echo "OK: npm run build"

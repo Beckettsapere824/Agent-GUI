@@ -106,19 +106,49 @@ async function handleXai(req: IncomingMessage, res: ServerResponse) {
   }
   const auth = typeof req.headers.authorization === "string" ? req.headers.authorization : "";
   const secret = auth.replace(/^Bearer\s+/i, "");
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { Accept: "text/event-stream, application/json" };
   if (auth) headers.Authorization = auth;
   let body: Buffer | undefined;
   if (req.method === "POST") {
     body = await readBody(req);
     headers["Content-Type"] = "application/json";
   }
-  const upstream = await fetch(`https://api.x.ai${upstreamPath}`, {
-    method: req.method,
-    headers,
-    body: body ? new Uint8Array(body) : undefined,
-  });
-  let text = await upstream.text();
-  if (secret) text = text.split(secret).join("[redacted]");
-  send(res, upstream.status, text, "application/json");
+  let upstream: Response;
+  try {
+    upstream = await fetch(`https://api.x.ai${upstreamPath}`, {
+      method: req.method,
+      headers,
+      body: body ? new Uint8Array(body) : undefined,
+      signal: AbortSignal.timeout(600_000),
+    });
+  } catch {
+    send(res, 502, JSON.stringify({ error: { message: "xAI proxy failed" } }), "application/json");
+    return;
+  }
+  const retryAfter = upstream.headers.get("retry-after");
+  const contentType = upstream.headers.get("content-type") || "application/json";
+  res.statusCode = upstream.status;
+  res.setHeader("Content-Type", contentType);
+  res.setHeader("Cache-Control", "no-store");
+  if (retryAfter) res.setHeader("Retry-After", retryAfter);
+  if (!upstream.body) {
+    res.end();
+    return;
+  }
+  const reader = upstream.body.getReader();
+  const decoder = new TextDecoder();
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      let chunk = decoder.decode(value, { stream: true });
+      if (secret) chunk = chunk.split(secret).join("[redacted]");
+      res.write(chunk);
+    }
+    let tail = decoder.decode();
+    if (secret) tail = tail.split(secret).join("[redacted]");
+    if (tail) res.write(tail);
+  } finally {
+    res.end();
+  }
 }
