@@ -30,6 +30,9 @@ if [[ -f package.json ]]; then
     echo "== npm run build =="
     npm run build
     echo "OK: npm run build"
+    echo "== npm run check:grok =="
+    npm run check:grok
+    echo "OK: grok protocol check"
   else
     echo "WARN: npm not found; skipped package build"
   fi

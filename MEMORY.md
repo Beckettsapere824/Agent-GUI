@@ -9,7 +9,7 @@ Newest at top of each section.
 ### Current focus
 
 - Soft product exit **G1–G6** met (shell through link persistence).
-- **Kernel slice (K1–K3) done:** executable tool nodes, approval loop, harness file sync. Not a production agent.
+- Grok graph runtime plus kernel slice (K1–K3): executable tools, approval loop, harness file sync. Not a production agent.
 - **Next exact product work:** stdio tool results are not written back to stdin. CP23 Tauri packaging notes remain todo.
 
 ### Done
@@ -37,7 +37,8 @@ Newest at top of each section.
 
 ### 2026-12-05
 
-- K1–K3. Bash stays on the existing allowlist. Grok key is memory-only. Harness sync uses feature_list.json and progress.md only.
+- Public README and Grok session transport on a named graph node.
+- K1–K3 merged in. Bash stays on the existing allowlist. A missing Grok key does not fetch. Harness sync uses feature_list.json and progress.md.
 
 ### 2026-11-21
 

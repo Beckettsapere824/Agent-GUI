@@ -1,5 +1,9 @@
 # .grok / agent harness
 
+This folder is the **operating harness** notes. It is not a Grok Bot manifest and it does not call the xAI API.
+
+The product Grok path (a graph agent node + optional Responses API turn) is documented in [`docs/GROK.md`](../docs/GROK.md).
+
 Root harness files + `docs/` + `tools/assert_no_stub.sh` are the **persistent operating harness** for Agent-GUI.
 
 Pattern source: [agent-harness](https://github.com/Beckettsapere824/agent-harness) (read-only when transplanting).

@@ -31,6 +31,19 @@ export interface StdioAttachOptions {
   label?: string;
 }
 
+/** One turn against the xAI Responses API, bound to a graph agent node. */
+export interface GrokAttachOptions {
+  prompt: string;
+  /** Model id from the Grok console. Empty is rejected without a network call. */
+  model: string;
+  /** Graph agent to light. Omitted when the graph has no agent node. */
+  nodeId?: string;
+  /** Turn-only override. Not written to the repo. */
+  apiKey?: string;
+  baseUrl?: string;
+  label?: string;
+}
+
 export interface AgentRuntime {
   listSessions(): AgentSessionInfo[];
   attachDemo(label?: string): AgentSessionHandle;
@@ -42,9 +55,10 @@ export interface AgentRuntime {
    */
   attachScriptedLoop(label?: string): AgentSessionHandle;
   /**
-   * Multi-turn xAI Responses loop when a key is in memory. No key → one error event, no request.
-   * Not an official xAI integration.
+   * Multi-turn xAI Responses loop on a graph agent. Missing key or model
+   * resolves to an error event and does not call the network. Tool calls
+   * wait for approval. Not an official xAI integration.
    */
-  attachGrok(opts: { prompt: string; label?: string }): AgentSessionHandle;
+  attachGrok(opts: GrokAttachOptions): Promise<AgentSessionHandle>;
   detach(id: string): void;
 }

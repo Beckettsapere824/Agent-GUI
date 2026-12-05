@@ -4,12 +4,19 @@ Newest at top.
 
 ---
 
-### 2026-12-05 — kernel slice
-- **Feature:** K1, K2, K3
+### 2026-12-05 — kernel slice on the Grok runtime
+- **Feature:** K1, K2, K3 (after GROK1)
 - **Outcome:** completed
-- **What advanced:** Executable read_file / write_file / bash on graph edges; approval-gated scripted loop and optional Grok Responses client; Tasks view round-trips feature_list.json and progress.md
+- **What advanced:** Executable read_file / write_file / bash; approval gate shared by the scripted loop, the graph Grok runtime, and stdio tool_call lines; Tasks view round-trips feature_list.json and progress.md
 - **Handoff quality:** clean
-- **Notes:** Browser verified. CP23 left todo. agent-harness repo not modified. Empty XAI_API_KEY makes no network call.
+- **Notes:** Merged with main's Grok profile. Missing key still does not fetch. CP23 left todo. No key committed.
+
+### 2026-12-05 — public docs + Grok runtime
+- **Feature:** GROK1
+- **Outcome:** completed
+- **What advanced:** README matches CP22; Grok is a named graph runtime (`POST /v1/responses`) that no-ops cleanly without `XAI_API_KEY`. CI typechecks without secrets.
+- **Handoff quality:** clean
+- **Notes:** Landed on main before the kernel merge. Tool execution arrived with K2.
 
 ### 2026-11-21 ~20:50 HKT — duration ~35m
 - **Feature:** H003 + CP22

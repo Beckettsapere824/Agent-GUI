@@ -6,7 +6,7 @@
 
 ## Active feature
 
-**K1 / K2 / K3** — completed this dialog. No feature left `in_progress`.
+**GROK1** and **K1 / K2 / K3** are done. No feature is `in_progress`.
 
 **CP23** remains `todo` (Tauri packaging notes). Do not treat it as started.
 
@@ -20,15 +20,16 @@
 
 ## What was done
 
-- Semantic tool nodes: read_file, write_file, bash, with reads/writes edges enforced and the existing shell allowlist.
-- Approval gate shared by the scripted loop, the optional Grok Responses client, and stdio `tool_call` lines.
+- Public README, `docs/GROK.md`, and a `grok` session on a named graph node. Missing key does not fetch.
+- Semantic tool nodes: read_file, write_file, bash, with reads/writes edges and the existing shell allowlist.
+- Approval gate shared by the scripted loop, the Grok loop, and stdio `tool_call` lines.
 - Tasks view round-trips `feature_list.json` and `progress.md`.
 - **Did not modify** `Beckettsapere824/agent-harness`.
 
 ## What remains
 
 1. Stdio tool results are applied on the graph only. They are not written back to the process stdin.
-2. CP23 packaging notes are still todo if that is the next feature.
+2. CP23 packaging notes are still todo. Do not require `XAI_API_KEY` for that work.
 3. Do not start MCP, multi-provider SDKs, or Grok Build hooks in the name of this slice.
 
 ## Resume checklist

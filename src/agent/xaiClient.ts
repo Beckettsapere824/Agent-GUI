@@ -39,7 +39,8 @@ export async function xaiRequest(
   path: "/models" | "/responses",
   key: string,
   body?: unknown,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  baseUrl = "https://api.x.ai/v1"
 ): Promise<XaiResult> {
   const proxy = `/__agent-os/xai${path}`;
   try {
@@ -48,5 +49,6 @@ export async function xaiRequest(
   } catch (e) {
     if (signal?.aborted) throw e;
   }
-  return send(`https://api.x.ai/v1${path}`, key, body, signal);
+  const root = baseUrl.replace(/\/$/, "");
+  return send(`${root}${path}`, key, body, signal);
 }

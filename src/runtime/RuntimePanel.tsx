@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ATTACH_PRESETS, type AttachPreset } from "../domain/attachPresets";
 import { applyProfile } from "../domain/profiles";
-import { useGrokConfig } from "../agent/credentials";
 import { useActivityStore } from "../store/activityStore";
 import { useSessionStore } from "../store/sessionStore";
+import { focusGrokAttach, GrokAttach } from "./GrokAttach";
 import { hintProfileFromEvents, type ProfileHint } from "./profileHints";
 import { parseTranscript } from "./transcript";
 import { SAMPLE_CLAUDE_CODE, SAMPLE_GENERIC } from "./samples";
@@ -42,6 +42,10 @@ async function runAttachPreset(
   }
   if (preset.kind === "stdio" && preset.command) {
     await api.attachStdio(preset.command, preset.cwd);
+    return;
+  }
+  if (preset.kind === "grok") {
+    focusGrokAttach();
   }
 }
 
@@ -63,14 +67,6 @@ export function RuntimePanel() {
 
   const startDemo = useSessionStore((s) => s.startDemo);
   const startScriptedLoop = useSessionStore((s) => s.startScriptedLoop);
-  const startGrok = useSessionStore((s) => s.startGrok);
-  const apiKey = useGrokConfig((s) => s.apiKey);
-  const setApiKey = useGrokConfig((s) => s.setApiKey);
-  const grokModel = useGrokConfig((s) => s.model);
-  const setGrokModel = useGrokConfig((s) => s.setModel);
-  const [grokPrompt, setGrokPrompt] = useState(
-    "Read Cargo.toml with read_file, then summarize it in one sentence. Stay inside the bound paths."
-  );
   const stopActive = useSessionStore((s) => s.stopActive);
   const stopSession = useSessionStore((s) => s.stopSession);
   const detachAll = useSessionStore((s) => s.detachAll);
@@ -241,38 +237,7 @@ export function RuntimePanel() {
         </div>
       </div>
 
-      <div className="shrink-0 flex flex-wrap items-center gap-1 px-2 py-1.5 border-b border-border bg-[#0f1115]">
-        <span className="text-[10px] text-gray-500">Grok</span>
-        <input
-          type="password"
-          autoComplete="off"
-          className="h-6 w-28 bg-[#0c0e14] border border-border rounded px-2 text-[10px] text-gray-300 outline-none"
-          placeholder="XAI_API_KEY"
-          value={apiKey}
-          onChange={(e) => setApiKey(e.target.value)}
-          title="Kept in memory for this tab. Not saved."
-        />
-        <input
-          className="h-6 w-28 bg-[#0c0e14] border border-border rounded px-2 text-[10px] text-gray-300 outline-none"
-          placeholder="model (optional)"
-          value={grokModel}
-          onChange={(e) => setGrokModel(e.target.value)}
-          title="Blank picks a text model from GET /v1/models"
-        />
-        <input
-          className="h-6 flex-1 min-w-[140px] bg-[#0c0e14] border border-border rounded px-2 text-[10px] text-gray-300 outline-none"
-          value={grokPrompt}
-          onChange={(e) => setGrokPrompt(e.target.value)}
-        />
-        <button
-          className="h-6 px-2 rounded text-[10px] border border-border text-gray-300 hover:bg-white/5 disabled:opacity-40"
-          disabled={running}
-          title="Minimal multi-turn POST /v1/responses. Not an official xAI integration. Empty key does not call the network."
-          onClick={() => startGrok(grokPrompt)}
-        >
-          Grok loop
-        </button>
-      </div>
+      <GrokAttach />
 
       {sessions.length > 0 && (
         <div className="shrink-0 flex items-center gap-1.5 px-2 py-1 border-b border-border overflow-x-auto">
@@ -476,8 +441,8 @@ export function RuntimePanel() {
       <div className="flex-1 min-h-0 overflow-y-auto">
         {events.length === 0 ? (
           <div className="p-6 text-center text-gray-600 text-xs space-y-1">
-            <div>Run demo (replay), Scripted loop (real tools), or Grok when a key is set</div>
-            <div className="text-[10px]">Tool calls from the loop or stdio wait for approval</div>
+            <div>Run demo, Scripted loop, or a Grok loop when a key and model id are set</div>
+            <div className="text-[10px]">Tool calls from the loop or stdio wait for approval. A missing key does not call the network.</div>
           </div>
         ) : (
           <ul className="divide-y divide-border/40">

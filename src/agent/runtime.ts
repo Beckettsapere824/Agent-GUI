@@ -1,5 +1,5 @@
 import { cancelSessionApprovals } from "./approval";
-import { runGrokLoop } from "./grokLoop";
+import { GrokSession } from "./grok/session";
 import { runScriptedLoop } from "./scriptedLoop";
 import { DEMO_TRANSCRIPT, parseTranscript, type NormalizedEvent } from "../runtime/transcript";
 import { parseToolCallLine } from "../tools/parseCall";
@@ -7,6 +7,7 @@ import type {
   AgentRuntime,
   AgentSessionHandle,
   AgentSessionInfo,
+  GrokAttachOptions,
   SessionListener,
   SessionStatus,
   StdioAttachOptions,
@@ -356,13 +357,9 @@ class LocalAgentRuntime implements AgentRuntime {
     return h;
   }
 
-  attachGrok(opts: { prompt: string; label?: string }): AgentSessionHandle {
-    let sessionId = "";
-    const h = new LoopSession(opts.label ?? "grok", "grok", (signal, onEvents) =>
-      runGrokLoop({ sessionId, prompt: opts.prompt, signal, onEvents })
-    );
-    sessionId = h.info().id;
-    this.sessions.set(sessionId, h);
+  async attachGrok(opts: GrokAttachOptions): Promise<AgentSessionHandle> {
+    const h = new GrokSession(opts, `sess-${++seq}`);
+    this.sessions.set(h.info().id, h);
     return h;
   }
 

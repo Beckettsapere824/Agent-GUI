@@ -1,4 +1,4 @@
-# Local verification checklist (CP0–CP13)
+# Local verification checklist
 
 ```bash
 git pull
@@ -16,3 +16,5 @@ npm run dev
 5. Sessions bar: click chip, × stops one session
 6. Files / Projects / Shell / Harness
 7. Tauri: stream_command + kill on Stop
+8. Runtime Grok bar visible with no key; Run loop errors locally and the shell stays up
+9. Grok profile adds a Grok node beside Local Agent (no network call)

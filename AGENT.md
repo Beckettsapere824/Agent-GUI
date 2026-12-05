@@ -81,4 +81,5 @@ npm run build   # also via init.sh when node_modules present
 | `progress.md` | Continuity + **Next exact** |
 | `ROADMAP.md` | Product checkpoints |
 | `src/` | Application |
-| `.grok/README.md` | Grok notes |
+| `.grok/README.md` | Operating-harness notes (not the product Grok runtime) |
+| `docs/GROK.md` | Grok agent runtime: optional xAI Responses turn |

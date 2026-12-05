@@ -1,32 +1,14 @@
-import { useGraphStore } from "../store/graphStore";
 import type { NormalizedEvent } from "../runtime/transcript";
 import { approveAndRun } from "../tools/gate";
-import { useGrokConfig } from "./credentials";
-import {
-  GROK_TOOL_DEFS,
-  appendToolResults,
-  buildGrokInstructions,
-  chooseTextGrokModel,
-  parseGrokResponse,
-  toolCallFromGrok,
-} from "./grokProtocol";
+import { grokTurnInput } from "./grok/target";
+import { GROK_TOOL_DEFS, appendToolResults, parseGrokResponse, toolCallFromGrok } from "./grokProtocol";
 import { xaiRequest } from "./xaiClient";
 
 const MAX_ROUNDS = 6;
 
-function agentNodeId(): string | undefined {
-  return useGraphStore.getState().graph.nodes.find((n) => n.kind === "agent")?.id;
-}
-
-const MISSING_KEY = [
-  "XAI_API_KEY is empty, so this loop did not call api.x.ai.",
-  "Demo and the scripted loop still run without a key.",
-  "Type a key into the Runtime panel to opt in. It stays in memory for this tab and is not written to the repo.",
-  "This is a minimal Responses API client, not an official xAI integration.",
-].join(" ");
-
 /**
  * Multi-turn tool loop against POST /v1/responses.
+ * The caller has already checked that a key and a model id are present.
  * Each function_call waits for approval. Reject stops without executing.
  * Tool results go back through the same executor as a selected tool node.
  */
@@ -34,62 +16,17 @@ export async function runGrokLoop(opts: {
   sessionId: string;
   prompt: string;
   signal: AbortSignal;
+  apiKey: string;
+  model: string;
+  baseUrl: string;
+  nodeId?: string;
   onEvents: (events: NormalizedEvent[]) => void;
 }): Promise<"done" | "rejected" | "cancelled" | "error"> {
-  const key = useGrokConfig.getState().apiKey.trim();
-  if (!key) {
-    opts.onEvents([{ kind: "error", label: "no API key", detail: MISSING_KEY, nodeId: agentNodeId() }]);
-    return "error";
-  }
+  const nodeId = opts.nodeId;
+  const key = opts.apiKey;
+  const model = opts.model;
 
-  let model = useGrokConfig.getState().model.trim();
-  if (!model) {
-    const listed = await xaiRequest("/models", key, undefined, opts.signal);
-    if (opts.signal.aborted) return "cancelled";
-    if (listed.status !== 200) {
-      opts.onEvents([
-        {
-          kind: "error",
-          label: "models",
-          detail: `GET /v1/models returned HTTP ${listed.status}. Set a model id or check the key. ${listed.text.slice(0, 240)}`,
-          nodeId: agentNodeId(),
-        },
-      ]);
-      return "error";
-    }
-    let payload: unknown = null;
-    try {
-      payload = JSON.parse(listed.text) as unknown;
-    } catch {
-      payload = null;
-    }
-    const choice = chooseTextGrokModel(payload);
-    if (!choice.model) {
-      opts.onEvents([
-        {
-          kind: "error",
-          label: "models",
-          detail: choice.error ?? "Could not choose a model",
-          nodeId: agentNodeId(),
-        },
-      ]);
-      return "error";
-    }
-    model = choice.model;
-    opts.onEvents([
-      {
-        kind: "think",
-        label: `model ${model}`,
-        detail: "Chosen from GET /v1/models because the model field was empty",
-        nodeId: agentNodeId(),
-      },
-    ]);
-  }
-
-  let input: unknown[] = [
-    { role: "system", content: buildGrokInstructions(useGraphStore.getState().graph) },
-    { role: "user", content: opts.prompt.trim() || "Read the bound files and summarize them." },
-  ];
+  let input: unknown[] = grokTurnInput(opts.prompt.trim(), nodeId);
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
     if (opts.signal.aborted) return "cancelled";
@@ -105,7 +42,8 @@ export async function runGrokLoop(opts: {
         max_output_tokens: 1024,
         store: false,
       },
-      opts.signal
+      opts.signal,
+      opts.baseUrl
     );
     if (opts.signal.aborted) return "cancelled";
     const parsed = parseGrokResponse(response.text);
@@ -115,7 +53,7 @@ export async function runGrokLoop(opts: {
           kind: "error",
           label: "grok",
           detail: `POST /v1/responses HTTP ${response.status}. ${parsed.error ?? response.text.slice(0, 280)}`,
-          nodeId: agentNodeId(),
+          nodeId,
         },
       ]);
       return "error";
@@ -127,7 +65,7 @@ export async function runGrokLoop(opts: {
           kind: "think",
           label: parsed.outputText.slice(0, 160),
           detail: parsed.outputText.slice(0, 400),
-          nodeId: agentNodeId(),
+          nodeId,
         },
       ]);
     }
@@ -143,7 +81,7 @@ export async function runGrokLoop(opts: {
             kind: "error",
             label: "grok",
             detail: "Function call had no call_id. Stopped instead of sending an empty id back.",
-            nodeId: agentNodeId(),
+            nodeId,
           },
         ]);
         return "error";
@@ -156,7 +94,7 @@ export async function runGrokLoop(opts: {
             kind: "error",
             label: "rejected",
             detail: "Human rejected the tool call. Loop stopped. The tool did not run.",
-            nodeId: agentNodeId(),
+            nodeId,
           },
         ]);
         return "rejected";
@@ -175,7 +113,7 @@ export async function runGrokLoop(opts: {
       kind: "think",
       label: `Stopped after ${MAX_ROUNDS} rounds`,
       detail: "Round cap for this minimal loop. Not a production agent.",
-      nodeId: agentNodeId(),
+      nodeId,
     },
   ]);
   return "done";

@@ -77,13 +77,35 @@ export function NodeInspector() {
         </Field>
 
         {node.kind === "agent" && (
-          <Field label="Model">
-            <input
-              className="w-full bg-[#0f1115] border border-border rounded px-2 py-1.5 text-gray-100 outline-none focus:border-accent"
-              value={d.model ?? ""}
-              onChange={(e) => updateNodeData(node.id, { model: e.target.value })}
-            />
-          </Field>
+          <>
+            <Field label="Model">
+              <input
+                className="w-full bg-[#0f1115] border border-border rounded px-2 py-1.5 text-gray-100 outline-none focus:border-accent"
+                value={d.model ?? ""}
+                onChange={(e) => updateNodeData(node.id, { model: e.target.value })}
+              />
+            </Field>
+            <Field label="Runtime">
+              <select
+                className="w-full h-8 bg-[#0f1115] border border-border rounded px-2 text-gray-100 outline-none focus:border-accent"
+                value={d.runtime ?? "observe"}
+                onChange={(e) =>
+                  updateNodeData(node.id, {
+                    runtime: e.target.value === "grok" ? "grok" : "observe",
+                  })
+                }
+              >
+                <option value="observe">observe (demo, file, stdio)</option>
+                <option value="grok">grok (Responses API)</option>
+              </select>
+              {d.runtime === "grok" && (
+                <div className="text-[10px] text-gray-500 leading-snug">
+                  Turns start in Runtime. The request model id is entered there, from the Grok
+                  console. The card label is not sent as a model id.
+                </div>
+              )}
+            </Field>
+          </>
         )}
 
         {node.kind === "tool" && (

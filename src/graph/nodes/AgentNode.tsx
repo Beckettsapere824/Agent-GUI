@@ -6,6 +6,7 @@ export const AgentNode = memo(({ data }: NodeProps) => {
     label: string;
     status?: string;
     model?: string;
+    runtime?: string;
     active?: boolean;
     dimmed?: boolean;
   };
@@ -34,6 +35,9 @@ export const AgentNode = memo(({ data }: NodeProps) => {
       <div className="px-3 py-2">
         <div className="text-sm font-medium text-gray-100">{d.label}</div>
         {d.model && <div className="text-[10px] text-gray-500 mt-0.5">{d.model}</div>}
+        {d.runtime === "grok" && (
+          <div className="text-[10px] text-sky-400/80 mt-0.5">grok runtime</div>
+        )}
       </div>
       <Handle type="target" position={Position.Left} className="!bg-blue-400 !w-2 !h-2" />
       <Handle type="source" position={Position.Right} className="!bg-blue-400 !w-2 !h-2" />

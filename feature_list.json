@@ -83,13 +83,29 @@
         "No regression on web demo"
       ],
       "evidence": "",
-      "notes": "Maps to EXIT G8. Still todo after the kernel slice; not started."
+      "notes": "Maps to EXIT G8. Still todo. Not started by the kernel slice."
+    },
+    {
+      "id": "GROK1",
+      "title": "Public docs plus a Grok graph runtime",
+      "status": "done",
+      "priority": 7,
+      "depends_on": ["CP22"],
+      "definition_of_done": [
+        "README describes the current CP0–CP22 shell, not an early checkpoint",
+        "A grok session transport calls POST https://api.x.ai/v1/responses only when a key and model id are set",
+        "Missing XAI_API_KEY does not throw on launch and does not fetch",
+        "Grok profile places a Grok node beside a local observe agent",
+        "docs/GROK.md states this is not a bot and not an official xAI integration"
+      ],
+      "evidence": "npm run build and npm run check:grok; missing-key path is synchronous in src/agent/grok/session.ts",
+      "notes": "Model id is operator-supplied. K2 later routes approved tool calls through the graph tools. Still not a bot and not an official integration."
     },
     {
       "id": "K1",
       "title": "Semantic tool nodes (read_file, write_file, bash)",
       "status": "done",
-      "priority": 7,
+      "priority": 8,
       "depends_on": ["CP22"],
       "definition_of_done": [
         "A selected tool node executes read_file, write_file, or bash against bound files, or refuses with a reason",
@@ -104,23 +120,23 @@
       "id": "K2",
       "title": "Minimal tool loop with human approval",
       "status": "done",
-      "priority": 8,
-      "depends_on": ["K1"],
+      "priority": 9,
+      "depends_on": ["K1", "GROK1"],
       "definition_of_done": [
         "Scripted loop runs multiple tool steps through an approval dialog with no API key",
         "Reject stops the loop and does not run that tool",
-        "Optional Grok loop calls POST /v1/responses only when a key is typed; empty key makes no request",
+        "Grok loop calls POST /v1/responses only when a key and model id are set; empty key makes no request",
         "A stdio tool_call line uses the same approval gate and executor",
         "Demo transcript still runs with no key and does not execute tools"
       ],
-      "evidence": "2026-12-05 browser: scripted loop approved read_file then reject on bash stopped before write_file; stdio preset opened the same dialog; empty-key Grok loop said it did not call api.x.ai.",
-      "notes": "Not an official xAI integration and not a production agent. Stdio tool results are not written back to process stdin. Loop cap is 6 model rounds."
+      "evidence": "2026-12-05 browser: scripted loop approved read_file then reject on bash stopped before write_file; stdio preset opened the same dialog; empty-key Grok path said it did not call api.x.ai.",
+      "notes": "Not an official xAI integration and not a production agent. Stdio tool results are not written back to process stdin. Loop cap is 6 model rounds. Merged onto main's graph Grok bar."
     },
     {
       "id": "K3",
       "title": "GUI reads and writes feature_list.json and progress.md",
       "status": "done",
-      "priority": 9,
+      "priority": 10,
       "depends_on": ["H001"],
       "definition_of_done": [
         "Tasks view loads feature_list.json and the Current section of progress.md",

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { cancelSessionApprovals } from "../agent/approval";
 import { agentRuntime } from "../agent/runtime";
-import type { AgentSessionInfo } from "../agent/types";
+import type { AgentSessionInfo, GrokAttachOptions } from "../agent/types";
 import { autoMapEvent } from "../graph/autoMap";
 import type { NormalizedEvent } from "../runtime/transcript";
 import { approveAndRun } from "../tools/gate";
@@ -20,9 +20,9 @@ interface SessionState {
   refresh: () => void;
   startDemo: () => void;
   startScriptedLoop: () => void;
-  startGrok: (prompt: string) => void;
   attachTail: (path: string) => Promise<void>;
   attachStdio: (command: string, cwd?: string) => Promise<void>;
+  attachGrok: (opts: GrokAttachOptions) => Promise<void>;
   stopSession: (id: string) => void;
   stopActive: () => void;
   detachAll: () => void;
@@ -131,11 +131,6 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     bindHandle(agentRuntime.attachScriptedLoop(`loop-${Date.now().toString(36).slice(-4)}`));
   },
 
-  startGrok: (prompt) => {
-    if (get().exclusive) get().stopActive();
-    bindHandle(agentRuntime.attachGrok({ prompt, label: "grok" }));
-  },
-
   attachTail: async (path) => {
     if (get().exclusive) get().stopActive();
     const h = await agentRuntime.attachFileTail(path);
@@ -149,6 +144,12 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       cwd,
       label: command.slice(0, 32),
     });
+    bindHandle(h);
+  },
+
+  attachGrok: async (opts) => {
+    if (get().exclusive) get().stopActive();
+    const h = await agentRuntime.attachGrok(opts);
     bindHandle(h);
   },
 
