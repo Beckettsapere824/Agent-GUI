@@ -1,13 +1,15 @@
-# Agent OS
+# Agent-GUI
 
-A local-first desktop shell for general agents: one graph, the harness files they share, and the session attached right now.
+A local desktop for watching and approving general agents. The harness files in the repo are the system of record.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![CI](https://github.com/Beckettsapere824/Agent-GUI/actions/workflows/ci.yml/badge.svg)](https://github.com/Beckettsapere824/Agent-GUI/actions/workflows/ci.yml)
 [![Node.js 22](https://img.shields.io/badge/node-22-339933)](https://nodejs.org/)
 [![Tauri 2](https://img.shields.io/badge/Tauri-2-FFC131)](https://v2.tauri.app/)
 
-Agent OS is a desktop where agents, tools, skills, and files live on one graph, and the harness files in the repo are the system of record. The long-term goal is thorough functional visualization. If an operation can be seen and clicked, it should not hide behind a terminal or a chat transcript. The design bet is that people steer more reliably by looking than by reading a log. Text and symbols stay for the work they are good at: exact paths, model ids, and code.
+This is a control panel, not an operating system. You attach a local agent, you see the steps, you approve the ones that can change a file or run a command, and the record lands in ordinary Markdown and JSON that Git can track. Any other agent that can read those files can pick up the work. The GUI does not lock the work inside itself.
+
+The graph is a map of agents, tools, files, and ownership. It is not a workflow builder, and it is not a replacement for the terminal or the editor where people already write code. The long-term goal is still thorough functional visualization: if an operation can be seen and clicked, it should not hide in a chat transcript. Text stays for the work it is good at: exact paths, model ids, and code.
 
 The shell is for general local agents. Grok is an optional runtime on a graph node, not the product identity. This repository was not started only to apply to a builder program.
 
@@ -21,35 +23,41 @@ The app starts with no API key and no network call. Checkpoints CP0–CP23 and k
 
 ## What it is
 
-- A multi-agent GUI. Several agents sit on one graph. Inspectable steps and a shared approval gate are part of the same session.
-- A desktop shell (windows, taskbar, command palette) with Graph, Harness, and Runtime surfaces.
+- A local desktop (windows, taskbar, command palette) with Graph, Harness, and Runtime surfaces.
+- A shared approval gate and an inspect pane for tool calls, file edits, and two-agent handoffs.
+- A file-native record. Inspectable steps, approvals, and handoffs round-trip into `session-handoff.md`, `runs.md`, and Tasks bound to `feature_list.json` and `progress.md`.
 - Local by default. Demo, file-tail, stdio, the scripted tool loop, and handoff work with no API key and no network call.
 - An optional Grok adapter over the public xAI Responses API, used only when you attach a key and a model id.
 
 ## What it is not
 
-- Not a chat window with a decorative graph.
-- Not Flowise, Langflow, or an MCP host. MCP is not wired.
+- Not an "Agent OS." That label is already used by many unrelated products, and it promises a broader system than this repo ships.
+- Not a chat window with a decorative graph, and not a Flowise or Langflow-style workflow canvas.
 - Not a hosted bot, and not a client of Grok Bot or a Grok Build cloud workspace.
 - Not an official xAI or Grok product. The Grok path is an optional adapter in this repo.
+- Not an MCP host. MCP is not wired.
 - Not a signed, auto-updating commercial installer. CI builds unsigned bundles. There is no crash telemetry. See [docs/RELEASE.md](./docs/RELEASE.md).
+- Not the ETH [AgentGUI](https://agent-gui-project.github.io/) project, which is a separate observe-and-steer interface. The similar name is a coincidence of wording, not a relationship.
 
-## Problems this shell is for
+## Problems this panel is for
 
 1. A chat transcript is a weak system of record. When the dialog ends, the work survives only if it was written to files.
 2. Tool calls, ownership, and handoffs are hard to see when they live in a log.
-3. Some repeated verbs still have no first-class control. Init, audit, and adding a harness task are the open ones. The scripted loop, attach, and handoff can already be driven from the GUI.
+3. People already run agents in a terminal or an editor. They should not have to abandon that habit to get a visual approval and inspect trail. File-tail and stdio attach are the current path. A tighter sidecar for existing CLIs is planned work, not a claim about today.
+
+Some repeated verbs still have no first-class control. Init, audit, and adding a harness task are the open ones. The scripted loop, attach, and handoff can already be driven from the GUI.
 
 ## Where it sits
 
-Graph canvases, MCP hosts, and approval loops are already common. Langflow, Dify, Crew Studio, LangSmith Studio, OpenHands, Claude Desktop, goose, and Cline each ship parts of that picture. Agent OS does not claim those ideas.
+Daily coding agents live in the terminal, the IDE, and session or diff desktops: [Claude Code](https://claude.com/product/claude-code), [Codex](https://openai.com/codex/), [Cursor](https://cursor.com/), [Aider](https://aider.chat/), [Cline](https://github.com/cline/cline), [goose](https://goose-docs.ai/docs/quickstart). Visual graphs are a real production category for automation and debug: [n8n](https://www.n8n.io/), [Dify](https://dify.ai/), [LangSmith Studio](https://docs.langchain.com/langsmith/studio). This project does not try to replace those, and it does not claim their ideas.
 
-The bet is the composition:
+The composition that is specific here:
 
 - **Graph and harness files are one system.** Inspectable steps, approvals, and two-agent handoffs round-trip into `session-handoff.md`, `runs.md`, and Tasks bound to `feature_list.json` and `progress.md`. The sibling [agent-harness](https://github.com/Beckettsapere824/agent-harness) repo is the portable file contract.
-- **Visual completeness is the product goal.** Every operation that can be a node, edge, badge, or pane should become one. That includes MCP servers once a client exists, and the harness verbs that are still scripts. The default skill is looking and clicking.
+- **Determinism is part of the product.** Demo, scripted, stdio, and handoff can be rehearsed with no network call. One approval gate covers tool calls and handoff. A `reads` or `writes` edge limits the file path. The desktop host re-checks the shell allowlist in Rust.
+- **Visual completeness is the long-term control goal, not the category claim.** Every operation that can be a node, edge, badge, or pane should become one, including MCP tools once a client exists. The default skill is looking and clicking. The graph remains a map, not a place you should have to drag wires in order to get work done.
 - **Local agents come first.** Demo, file-tail, stdio, scripted, and handoff need zero network. Grok is one adapter on a graph node.
-- **Typeless-default is a planned input policy**, paired with the three points above. Voice dictation itself is already a category. See [Planned](#planned).
+- **Typeless-default is a planned input policy**, not a shipped mode and not a unique invention. Voice dictation is already a category. See [Planned](#planned).
 
 ## What runs today
 
@@ -81,19 +89,21 @@ Apply the **Coding** profile first if a saved project is missing the Reviewer no
 
 The forward plan is [ROADMAP.md](./ROADMAP.md). In short:
 
-- **Phase A.** Promote verbs that are still a script or missing from the palette. Tasks can already change status and save `progress.md`. The palette can already open windows, apply profiles, attach presets, and start the scripted loop. Still to add: a new harness task, run init, run audit, and palette entries for Hand off and Approve. Focus order so dictation can reach ordinary fields. The shell panel already shows the allowlist.
+- **Phase A.** Finish the visual surface of what already runs, and make attach easier for agents people already use from a terminal. Tasks can already change status and save `progress.md`. The palette can already open windows, apply profiles, attach presets, and start the scripted loop. Still to add: a new harness task, run init, run audit, palette entries for Hand off and Approve, and a clearer attach path for file-tail and stdio. Focus order so dictation can reach ordinary fields. The shell panel already shows the allowlist.
 - **Phase B.** A typeless-default mode, and MCP tools as graph citizens under the same approval, inspect, and harness path. First servers, when a client exists: Filesystem, Git, and Fetch.
 - **Phase C.** Signed and notarized installers, auto-update, optional opt-in crash telemetry, and ownership visualization beyond two agents.
 
+The near-term product path is a harness-aware monitor and approval panel for agents you already run, not a more complete "operating system." Claude Code and Codex already ship first-party desktops. A third-party panel has to add what those do not: the file contract, the shared approval and inspect trail, and attach for general local agents, not only one vendor's runtime.
+
 **Typeless-friendly today, typeless-default later.** [Typeless](https://www.typeless.com/) is a commercial voice-dictation product, not an open library and not a component of this app. Typeless, Superwhisper, and Wispr Flow can already dictate into any focused field, including prompts, approval notes, and harness edits. That is OS-level input. No partnership is implied.
 
-The planned mode makes voice the default way to drive the graph: hold to speak, and map spoken intent onto GUI verbs (start a loop, approve or reject, hand off, update the harness), with the keyboard as fallback. Precise paths, model ids, and code edits may still need a keyboard.
+The planned mode makes voice the default way to drive the panel: hold to speak, and map spoken intent onto GUI verbs (start a loop, approve or reject, hand off, update the harness), with the keyboard as fallback. Precise paths, model ids, and code edits may still need a keyboard.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  subgraph desktop [Agent OS]
+  subgraph desktop [Desktop]
     Graph[Agent graph]
     Harness[Harness tree]
     Runtime[Runtime sessions]
@@ -109,7 +119,7 @@ flowchart LR
 
 | Surface | Role |
 | --- | --- |
-| Graph | Agents, tools, skills, files. Profiles swap a whole graph. Tool nodes can execute. |
+| Graph | Agents, tools, skills, files. Profiles swap a whole graph. Tool nodes can execute. A map, not a workflow builder. |
 | Harness | Progressive-disclosure tree, plus Tasks bound to `feature_list.json` and `progress.md`. Step and handoff state also round-trip through `session-handoff.md` and `runs.md`. |
 | Runtime | Sessions. Transports: `demo`, `file-tail`, `stdio`, `scripted`, `handoff`, `grok`. |
 | Files / Shell | Local read and command helpers. Shell uses the same allowlist as `bash`. |
@@ -126,10 +136,11 @@ Nothing in this table is a partnership. "Planned" means work this repository int
 | --- | --- | --- |
 | **xAI / Grok** | Optional Grok agent node. `POST https://api.x.ai/v1/responses` with `store: false` and `stream: true`. Key via paste, `XAI_API_KEY`, or `~/.agent-os/xai_api_key`. **Models** calls `GET /v1/models`. Packaged traffic uses the Rust command. Independent MIT project. | Richer visual model controls and clearer tool-trace display. Still not an official xAI product. |
 | **agent-harness** | Sibling MIT file contract. The GUI binds Tasks, progress, and handoff files. Upstream stays read-only. | Deeper GUI for harness update, audit, and init. The harness stays a file contract, not a model-loop runtime. |
-| **Stdio, file-tail, scripted agents** | Working transports. No network. | More attach presets and a visual process view. |
+| **Stdio, file-tail, scripted agents** | Working transports. No network. | A clearer attach path so a terminal agent can keep running while this desktop watches files, shows the map, and pops the approval gate. |
+| **Aider, Claude Code, Codex, and similar CLIs** | Not integrated. They are the habit this panel should sit beside, not replace. | Interop only where a real attach path exists (file contract, stdio, or a documented protocol). Vendor desktops stay first-party. |
 | **MCP** | Not wired. | A stdio client whose tools share approval, inspect, and harness logging. Filesystem, Git, and Fetch first. Memory and browser automation only after that approval path is solid. |
 | **Typeless, Superwhisper, Wispr Flow** | Compatible as OS-level dictation into focused fields. No integration code. | Native hold-to-speak and spoken commands mapped to GUI verbs. Keyboard remains the fallback. |
-| **Claude Desktop, goose, Cline** | Peers in the local-agent category. Not integrated. | Interop notes only if a real ACP or MCP bridge exists. |
+| **Claude Desktop, goose, Cline, Manus Studio** | Peers in the local-agent category. Not integrated. | Interop notes only if a real ACP or MCP bridge exists. |
 
 ## Stack
 
@@ -257,7 +268,7 @@ CI (`.github/workflows/ci.yml`) runs `npm test`, `npm run build`, `npm run check
 
 ## Roadmap
 
-[ROADMAP.md](./ROADMAP.md) is the forward plan. Phase A finishes the visual surface of what already runs. Phase B adds typeless-default input and MCP as graph citizens. Phase C is signed installers, auto-update, optional crash telemetry, and N-agent ownership. CP0–CP23 and K1–K4 are completed history in that file.
+[ROADMAP.md](./ROADMAP.md) is the forward plan. Phase A finishes the visual surface of what already runs and should make attach clearer for existing terminal agents. Phase B adds typeless-default input and MCP as graph citizens. Phase C is signed installers, auto-update, optional crash telemetry, and N-agent ownership. CP0–CP23 and K1–K4 are completed history in that file.
 
 ## Contributing
 
