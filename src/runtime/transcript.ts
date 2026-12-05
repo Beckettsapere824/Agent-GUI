@@ -11,14 +11,19 @@
  */
 
 import type { ActivityKind } from "../store/activityStore";
+import type { StepDetail } from "./stepDetail";
 
 export interface NormalizedEvent {
   kind: ActivityKind;
   label: string;
   detail?: string;
   nodeId?: string;
+  /** Extra nodes to light besides nodeId. */
+  nodeIds?: string[];
   /** Original timestamp if present (ms). Replay uses ordering, not wall clock. */
   ts?: number;
+  /** Input, output, and target when this event is worth inspecting. */
+  step?: StepDetail;
   /** Set only for a live proposal (stdio). Demo transcripts leave this empty. */
   proposal?: {
     name: string;

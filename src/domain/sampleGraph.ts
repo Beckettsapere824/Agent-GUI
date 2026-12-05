@@ -70,6 +70,13 @@ export const sampleDomainGraph: DomainGraph = {
       y: 360,
       data: { label: "Cargo.toml", path: "Cargo.toml" },
     },
+    {
+      id: "agent-2",
+      kind: "agent",
+      x: 80,
+      y: 500,
+      data: { label: "Reviewer", status: "idle", model: "observe", runtime: "observe" },
+    },
   ],
   edges: [
     { id: "e1", source: "agent-1", target: "tool-1", kind: "uses" },
@@ -79,5 +86,6 @@ export const sampleDomainGraph: DomainGraph = {
     { id: "e5", source: "agent-1", target: "skill-2", kind: "uses" },
     { id: "e6", source: "tool-2", target: "file-1", kind: "writes" },
     { id: "e7", source: "tool-1", target: "file-2", kind: "reads" },
+    { id: "e8", source: "agent-1", target: "agent-2", kind: "handoff" },
   ],
 };

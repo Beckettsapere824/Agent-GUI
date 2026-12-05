@@ -9,9 +9,11 @@ export const AgentNode = memo(({ data }: NodeProps) => {
     runtime?: string;
     active?: boolean;
     dimmed?: boolean;
+    attribution?: string;
   };
   const active = !!d.active;
   const dimmed = !!d.dimmed;
+  const lines = (d.attribution ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
   return (
     <div
       className={`min-w-[160px] rounded-lg border shadow-lg transition-all duration-300 ${dimmed ? "opacity-35 " : ""}${
@@ -38,6 +40,11 @@ export const AgentNode = memo(({ data }: NodeProps) => {
         {d.runtime === "grok" && (
           <div className="text-[10px] text-sky-400/80 mt-0.5">grok runtime</div>
         )}
+        {lines.map((line, i) => (
+          <div key={`${i}-${line}`} className="text-[10px] text-amber-200/90 mt-0.5 max-w-[200px] whitespace-pre-wrap break-words">
+            {line}
+          </div>
+        ))}
       </div>
       <Handle type="target" position={Position.Left} className="!bg-blue-400 !w-2 !h-2" />
       <Handle type="source" position={Position.Right} className="!bg-blue-400 !w-2 !h-2" />

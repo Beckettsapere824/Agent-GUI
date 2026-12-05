@@ -258,9 +258,11 @@ describe("harness files", () => {
     expect(patched).toContain("2026-11-21");
   });
 
-  it("only accepts the two harness filenames", () => {
+  it("accepts the harness contract filenames and rejects traversal", () => {
     expect(parseHarnessFileName("/feature_list.json")).toBe("feature_list.json");
     expect(parseHarnessFileName("progress.md")).toBe("progress.md");
+    expect(parseHarnessFileName("session-handoff.md")).toBe("session-handoff.md");
+    expect(parseHarnessFileName("runs.md")).toBe("runs.md");
     expect(parseHarnessFileName("../feature_list.json")).toBeNull();
     expect(parseHarnessFileName("feature_list.json/../../etc/passwd")).toBeNull();
     expect(parseHarnessFileName("src/main.rs")).toBeNull();

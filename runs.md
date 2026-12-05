@@ -4,6 +4,13 @@ Newest at top.
 
 ---
 
+### 2026-12-05 — inspectable steps and agent handoff
+- **Feature:** K4
+- **Outcome:** completed
+- **What advanced:** Click shows input, output, target node, and session id. Two agents pass a task card through the approval gate. session-handoff.md and runs.md restore that state. Approved stdio tool_result is written to stdin (desktop pipe, web synthetic hold).
+- **Handoff quality:** clean
+- **Notes:** agent-harness was not modified. CP23 left todo. No key committed. Not a production agent.
+
 ### 2026-12-05 — kernel slice on the Grok runtime
 - **Feature:** K1, K2, K3 (after GROK1)
 - **Outcome:** completed

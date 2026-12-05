@@ -6,6 +6,7 @@
 | CP22 | done | Persist link table in project snapshot |
 | Grok | done | Named graph agent + optional xAI Responses transport (`docs/GROK.md`) |
 | K1–K3 | done | Executable tools, approval loop, harness file sync |
+| K4 | done | Inspectable steps, two-agent handoff, session-handoff.md restore, stdio stdin write-back |
 | CP23 | todo | Tauri hardening (native watch / packaging notes) |
 
 ## CP22

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
+import type { StepDetail } from "../runtime/stepDetail";
 import { DEMO_TRANSCRIPT, parseTranscript, type NormalizedEvent } from "../runtime/transcript";
 
 export type ActivityKind = "read" | "write" | "tool" | "think" | "error";
@@ -15,6 +16,10 @@ export interface ActivityEvent {
   sessionId?: string;
   /** Semantic edges this event lit (uses / reads / writes). */
   edgeIds?: string[];
+  /** Other nodes this step also touched (the sender of a handoff, a file). */
+  relatedNodeIds?: string[];
+  /** Present when the event recorded enough to debug a tool or handoff. */
+  step?: StepDetail;
 }
 
 interface ActivityState {
@@ -26,7 +31,11 @@ interface ActivityState {
   replayIndex: number;
   /** null = show all sessions */
   filterSessionId: string | null;
+  /** Event open in the step inspector. */
+  selectedEventId: string | null;
   setFilterSessionId: (id: string | null) => void;
+  selectEvent: (id: string | null) => void;
+  replaceTrace: (events: ActivityEvent[]) => void;
   push: (
     e: Omit<ActivityEvent, "id" | "ts"> & {
       ts?: number;
@@ -61,10 +70,24 @@ export const useActivityStore = create<ActivityState>()(
     mode: "idle",
     replayIndex: 0,
     filterSessionId: null,
+    selectedEventId: null,
 
     setFilterSessionId: (id) =>
       set((state) => {
         state.filterSessionId = id;
+      }),
+
+    selectEvent: (id) =>
+      set((state) => {
+        state.selectedEventId = id;
+      }),
+
+    replaceTrace: (events) =>
+      set((state) => {
+        state.events = events;
+        state.selectedEventId = null;
+        state.mode = "idle";
+        state.running = false;
       }),
 
     filteredEvents: () => {
@@ -79,6 +102,7 @@ export const useActivityStore = create<ActivityState>()(
         const ts = e.ts ?? Date.now();
         const hold = e.holdMs ?? 1800;
         const extra = e.nodeIds;
+        const related = (e.nodeIds ?? []).filter((n) => n && n !== e.nodeId);
         state.events.unshift({
           id,
           ts,
@@ -88,6 +112,15 @@ export const useActivityStore = create<ActivityState>()(
           nodeId: e.nodeId,
           sessionId: e.sessionId,
           edgeIds: e.edgeIds,
+          relatedNodeIds: related.length ? related : undefined,
+          step: e.step
+            ? {
+                input: e.step.input,
+                output: e.step.output,
+                targetNodeId: e.step.targetNodeId ?? e.nodeId,
+                sessionId: e.step.sessionId ?? e.sessionId,
+              }
+            : undefined,
         });
         if (state.events.length > 200) state.events.length = 200;
         const until = ts + hold;
@@ -116,6 +149,7 @@ export const useActivityStore = create<ActivityState>()(
         state.running = false;
         state.mode = "idle";
         state.replayIndex = 0;
+        state.selectedEventId = null;
       }),
 
     setRunning: (v) =>
@@ -133,6 +167,7 @@ export const useActivityStore = create<ActivityState>()(
         state.running = false;
         state.mode = "idle";
         state.replayIndex = 0;
+        state.selectedEventId = null;
         const base = Date.now();
         items.forEach((e, i) => {
           const id = `evt-${++seq}`;
@@ -144,6 +179,15 @@ export const useActivityStore = create<ActivityState>()(
             detail: e.detail,
             nodeId: e.nodeId,
             sessionId,
+            relatedNodeIds: e.nodeIds,
+            step: e.step
+              ? {
+                  input: e.step.input,
+                  output: e.step.output,
+                  targetNodeId: e.step.targetNodeId ?? e.nodeId,
+                  sessionId: e.step.sessionId ?? sessionId,
+                }
+              : undefined,
           });
         });
         state.events.reverse();
@@ -162,6 +206,8 @@ export const useActivityStore = create<ActivityState>()(
             detail: e.detail,
             nodeId: e.nodeId,
             sessionId: e.sessionId,
+            step: e.step,
+            nodeIds: e.relatedNodeIds,
           }));
 
       set((state) => {

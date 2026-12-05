@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc;
 use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
@@ -68,8 +68,13 @@ struct FsNativeEvent {
     kind: String,
 }
 
-fn child_map() -> &'static Mutex<HashMap<String, Child>> {
-    static MAP: OnceLock<Mutex<HashMap<String, Child>>> = OnceLock::new();
+struct LiveProc {
+    child: Child,
+    stdin: Option<ChildStdin>,
+}
+
+fn child_map() -> &'static Mutex<HashMap<String, LiveProc>> {
+    static MAP: OnceLock<Mutex<HashMap<String, LiveProc>>> = OnceLock::new();
     MAP.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
@@ -222,6 +227,7 @@ fn stream_command(
             {
                 let mut c = Command::new("cmd");
                 c.args(["/C", &cmd])
+                    .stdin(Stdio::piped())
                     .stdout(Stdio::piped())
                     .stderr(Stdio::piped());
                 if let Some(dir) = &cwd {
@@ -233,6 +239,7 @@ fn stream_command(
             {
                 let mut c = Command::new("sh");
                 c.args(["-c", &cmd])
+                    .stdin(Stdio::piped())
                     .stdout(Stdio::piped())
                     .stderr(Stdio::piped());
                 if let Some(dir) = &cwd {
@@ -264,6 +271,8 @@ fn stream_command(
                 return;
             }
         };
+
+        let stdin = child.stdin.take();
 
         if let Some(out) = child.stdout.take() {
             let app2 = app.clone();
@@ -302,14 +311,20 @@ fn stream_command(
 
         {
             let mut map = child_map().lock().unwrap();
-            map.insert(session_id_thread.clone(), child);
+            map.insert(
+                session_id_thread.clone(),
+                LiveProc {
+                    child,
+                    stdin,
+                },
+            );
         }
 
         loop {
             std::thread::sleep(std::time::Duration::from_millis(50));
             let mut map = child_map().lock().unwrap();
             let done = match map.get_mut(&session_id_thread) {
-                Some(ch) => match ch.try_wait() {
+                Some(proc) => match proc.child.try_wait() {
                     Ok(Some(status)) => Some(status.code().unwrap_or(-1)),
                     Ok(None) => None,
                     Err(_) => Some(-1),
@@ -335,11 +350,27 @@ fn stream_command(
 }
 
 #[tauri::command]
+fn write_stream_stdin(session_id: String, line: String) -> Result<(), String> {
+    let mut map = child_map().lock().map_err(|e| e.to_string())?;
+    let proc = map
+        .get_mut(&session_id)
+        .ok_or_else(|| "no stdio process for this session".to_string())?;
+    let stdin = proc
+        .stdin
+        .as_mut()
+        .ok_or_else(|| "stdin is not open".to_string())?;
+    writeln!(stdin, "{line}").map_err(|e| format!("stdin write: {e}"))?;
+    stdin.flush().map_err(|e| format!("stdin flush: {e}"))?;
+    Ok(())
+}
+
+#[tauri::command]
 fn kill_stream_command(session_id: String) -> Result<(), String> {
     let mut map = child_map().lock().map_err(|e| e.to_string())?;
-    if let Some(mut child) = map.remove(&session_id) {
-        let _ = child.kill();
-        let _ = child.wait();
+    if let Some(mut proc) = map.remove(&session_id) {
+        drop(proc.stdin.take());
+        let _ = proc.child.kill();
+        let _ = proc.child.wait();
     }
     Ok(())
 }
@@ -461,6 +492,7 @@ pub fn run() {
             write_text_file,
             run_command,
             stream_command,
+            write_stream_stdin,
             kill_stream_command,
             watch_path_native,
             unwatch_path_native,

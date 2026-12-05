@@ -39,6 +39,6 @@ export async function approveAndRun(
   if (decision !== "approve") return { decision };
   const cwd = useWorkspaceStore.getState().root || undefined;
   const execution = await executeToolCall(call, useGraphStore.getState().graph, await platformIo(), cwd);
-  publishExecution(execution, sessionId);
+  publishExecution(execution, sessionId, call);
   return { decision: "approve", execution };
 }

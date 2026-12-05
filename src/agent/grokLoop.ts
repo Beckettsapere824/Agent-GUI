@@ -95,6 +95,11 @@ export async function runGrokLoop(opts: {
             label: "rejected",
             detail: "Human rejected the tool call. Loop stopped. The tool did not run.",
             nodeId,
+            step: {
+              input: JSON.stringify({ name: call.name, arguments: call.arguments }, null, 2),
+              output: "Human rejected the tool call. Loop stopped. The tool did not run.",
+              targetNodeId: nodeId,
+            },
           },
         ]);
         return "rejected";

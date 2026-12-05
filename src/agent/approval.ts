@@ -3,10 +3,19 @@ import type { ToolCall } from "../tools/types";
 
 export type ApprovalDecision = "approve" | "reject" | "cancel";
 
+export interface HandoffApproval {
+  fromNodeId: string;
+  toNodeId: string;
+  summary: string;
+}
+
 export interface ApprovalRequest {
   sessionId: string;
   source: string;
-  call: ToolCall;
+  /** Set for a tool call. Absent when `handoff` is set. */
+  call?: ToolCall;
+  /** Set when the action is passing a task card between two agents. */
+  handoff?: HandoffApproval;
   summary: string;
   allowNote: string;
 }

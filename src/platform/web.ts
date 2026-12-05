@@ -11,8 +11,11 @@ import type {
 import { checkCommand } from "./allowlist";
 import { isHarnessFileName } from "../harness/repoFiles";
 import { readRepoHarnessFile, writeRepoHarnessFile } from "./harnessDisk";
+import { extractBlockingToolCall, stdoutProposesToolCall } from "./stdioWait";
 import featureListSeed from "../../feature_list.json";
 import progressSeed from "../../progress.md?raw";
+import handoffSeed from "../../session-handoff.md?raw";
+import runsSeed from "../../runs.md?raw";
 
 const VIRTUAL: Record<string, string | null> = {
   "src/": null,
@@ -35,9 +38,19 @@ const VIRTUAL: Record<string, string | null> = {
   "sessions/demo.jsonl": "",
   "feature_list.json": `${JSON.stringify(featureListSeed, null, 2)}\n`,
   "progress.md": progressSeed.endsWith("\n") ? progressSeed : `${progressSeed}\n`,
+  "session-handoff.md": handoffSeed.endsWith("\n") ? handoffSeed : `${handoffSeed}\n`,
+  "runs.md": runsSeed.endsWith("\n") ? runsSeed : `${runsSeed}\n`,
 };
 
 const VMTIME: Record<string, number> = {};
+
+type HeldStdio = {
+  started: number;
+  finish: (code: number) => void;
+};
+
+/** Synthetic sessions that emitted a tool_call and are waiting for stdin. */
+const heldStdio = new Map<string, HeldStdio>();
 
 function touch(path: string) {
   VMTIME[path] = Date.now();
@@ -177,7 +190,23 @@ export const webPlatform: Platform = {
     onEnd: (ev: StdioEnd) => void
   ): Promise<() => void> {
     let cancelled = false;
+    const started = Date.now();
+    const finish = (code: number) => {
+      if (cancelled) return;
+      cancelled = true;
+      heldStdio.delete(sessionId);
+      onEnd({ sessionId, code, durationMs: Date.now() - started });
+    };
+
     void (async () => {
+      const blocking = extractBlockingToolCall(cmd);
+      if (blocking) {
+        if (cancelled) return;
+        onLine({ sessionId, stream: "stdout", line: blocking });
+        heldStdio.set(sessionId, { started, finish });
+        return;
+      }
+
       const result = await webPlatform.runCommand(cmd, cwd);
       if (cancelled) return;
       const lines = (result.stdout || "").split(/\r?\n/).filter((l) => l.length > 0);
@@ -192,10 +221,30 @@ export const webPlatform: Platform = {
           onLine({ sessionId, stream: "stderr", line });
         }
       }
-      onEnd({ sessionId, code: result.code, durationMs: result.durationMs });
+      if (stdoutProposesToolCall(lines)) {
+        heldStdio.set(sessionId, { started, finish });
+        return;
+      }
+      finish(result.code);
     })();
+
     return () => {
-      cancelled = true;
+      finish(-1);
+    };
+  },
+
+  async writeStreamStdin(sessionId: string, line: string): Promise<{ written: boolean; note: string }> {
+    const held = heldStdio.get(sessionId);
+    if (!held) {
+      return {
+        written: false,
+        note: "No stdio process is waiting on stdin. On the web host a session stays open only after a tool_call line; a command that already exited cannot take a write.",
+      };
+    }
+    held.finish(0);
+    return {
+      written: true,
+      note: `Wrote ${line.length} bytes to the synthetic stdin. The web host has no OS pipe: the session was held open after the tool_call, the line was accepted, and the session then exited 0. The desktop host writes the process stdin.`,
     };
   },
 

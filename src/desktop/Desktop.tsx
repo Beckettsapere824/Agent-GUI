@@ -4,6 +4,7 @@ import { useOSStore } from "../store/osStore";
 import { useProjectStore } from "../store/projectStore";
 import { useHarnessTaskStore } from "../store/harnessTaskStore";
 import { useActivityStore } from "../store/activityStore";
+import { restoreHarnessTrace } from "../harness/tracePersist";
 import { Window } from "./Window";
 import { Taskbar } from "./Taskbar";
 import { StatusBar } from "./StatusBar";
@@ -31,6 +32,7 @@ export function Desktop() {
   useEffect(() => {
     useProjectStore.getState().loadLocal();
     void useHarnessTaskStore.getState().load();
+    void restoreHarnessTrace();
   }, []);
 
   useEffect(() => {

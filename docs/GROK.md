@@ -15,7 +15,9 @@ Grok stays **one node among several**:
 - Events carry that node id, so the activity highlighter lights it.
 - A missing key or a missing model id emits an error and does not `fetch`.
 
-When a key and a model id are set, the session is a short multi-turn loop (at most 6 rounds). The model may call `read_file`, `write_file`, and `bash`. Each call opens the same approval dialog as the scripted loop and as a stdio `tool_call` line. Reject stops the loop and does not run the tool. Approve uses the same executor as a selected tool node, then sends the result back as `function_call_output` on that call's `call_id`.
+When a key and a model id are set, the session is a short multi-turn loop (at most 6 rounds). The model may call `read_file`, `write_file`, and `bash`. Each call opens the same approval dialog as the scripted loop, a handoff, and a stdio `tool_call` line. Reject stops the loop and does not run the tool. Approve uses the same executor as a selected tool node, then sends the result back as `function_call_output` on that call's `call_id`.
+
+A handoff between two graph agents is a local action. It does not call xAI.
 
 Bash still has to pass the existing shell allowlist. A `reads` or `writes` edge limits the path to the bound file.
 
