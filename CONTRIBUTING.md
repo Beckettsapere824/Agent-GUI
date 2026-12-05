@@ -2,6 +2,8 @@
 
 Agent OS is an independent MIT project. It is not an official xAI or Grok product, and it is not a client of Grok Bot or Grok Build.
 
+Participation is covered by [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md). Report conduct issues to beckett114191@gmail.com.
+
 ## Setup
 
 Node.js 22 is what CI uses. Rust (stable, via rustup) is only required for the desktop shell. `rust-toolchain.toml` selects stable.
