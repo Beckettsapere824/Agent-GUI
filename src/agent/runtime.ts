@@ -1,4 +1,5 @@
 import { cancelSessionApprovals } from "./approval";
+import { runHandoffLoop } from "./handoffLoop";
 import { GrokSession } from "./grok/session";
 import { runScriptedLoop } from "./scriptedLoop";
 import { DEMO_TRANSCRIPT, parseTranscript, type NormalizedEvent } from "../runtime/transcript";
@@ -15,6 +16,12 @@ import type {
 
 let seq = 0;
 
+/** Survives a Vite reload of this module after a harness file write. */
+function nextSessionId(): string {
+  seq += 1;
+  return `sess-${Date.now().toString(36)}-${seq}`;
+}
+
 class DemoSession implements AgentSessionHandle {
   private id: string;
   private label: string;
@@ -26,7 +33,7 @@ class DemoSession implements AgentSessionHandle {
   private events: NormalizedEvent[];
 
   constructor(label: string, transcript = DEMO_TRANSCRIPT) {
-    this.id = `sess-${++seq}`;
+    this.id = nextSessionId();
     this.label = label;
     this.events = parseTranscript(transcript).events;
   }
@@ -83,7 +90,7 @@ class FileTailSession implements AgentSessionHandle {
   private reading = false;
 
   constructor(path: string, label: string) {
-    this.id = `sess-${++seq}`;
+    this.id = nextSessionId();
     this.path = path;
     this.label = label;
   }
@@ -170,7 +177,7 @@ class StdioSession implements AgentSessionHandle {
   private unsub: (() => void) | null = null;
 
   constructor(opts: StdioAttachOptions) {
-    this.id = `sess-${++seq}`;
+    this.id = nextSessionId();
     this.label = opts.label ?? opts.command.slice(0, 40);
     this.command = opts.command;
     this.cwd = opts.cwd;
@@ -233,6 +240,7 @@ class StdioSession implements AgentSessionHandle {
           (end) => {
             this.status = end.code === 0 ? "stopped" : "error";
             if (end.code !== 0 && !this.error) this.error = `exit ${end.code}`;
+            onEvents([]);
           }
         );
       } catch (e) {
@@ -257,7 +265,7 @@ type LoopResult = "done" | "rejected" | "cancelled" | "error";
 class LoopSession implements AgentSessionHandle {
   private id: string;
   private label: string;
-  private transport: "scripted" | "grok";
+  private transport: "scripted" | "grok" | "handoff";
   private status: SessionStatus = "idle";
   private startedAt?: number;
   private lastEventAt?: number;
@@ -267,10 +275,10 @@ class LoopSession implements AgentSessionHandle {
 
   constructor(
     label: string,
-    transport: "scripted" | "grok",
+    transport: "scripted" | "grok" | "handoff",
     run: (signal: AbortSignal, onEvents: SessionListener) => Promise<LoopResult>
   ) {
-    this.id = `sess-${++seq}`;
+    this.id = nextSessionId();
     this.label = label;
     this.transport = transport;
     this.run = run;
@@ -304,7 +312,14 @@ class LoopSession implements AgentSessionHandle {
       this.abort = null;
       if (result === "error") {
         this.status = "error";
-        if (!this.error) this.error = this.transport === "grok" ? "grok loop failed" : "loop failed";
+        if (!this.error) {
+          this.error =
+            this.transport === "grok"
+              ? "grok loop failed"
+              : this.transport === "handoff"
+                ? "handoff failed"
+                : "loop failed";
+        }
       } else if (this.status === "running") {
         this.status = "stopped";
       }
@@ -357,8 +372,30 @@ class LocalAgentRuntime implements AgentRuntime {
     return h;
   }
 
+  attachHandoff(opts?: {
+    label?: string;
+    summary?: string;
+    fromNodeId?: string;
+    toNodeId?: string;
+  }): AgentSessionHandle {
+    let sessionId = "";
+    const h = new LoopSession(opts?.label ?? "handoff", "handoff", (signal, onEvents) =>
+      runHandoffLoop({
+        sessionId,
+        signal,
+        summary: opts?.summary,
+        fromNodeId: opts?.fromNodeId,
+        toNodeId: opts?.toNodeId,
+        onEvents,
+      })
+    );
+    sessionId = h.info().id;
+    this.sessions.set(sessionId, h);
+    return h;
+  }
+
   async attachGrok(opts: GrokAttachOptions): Promise<AgentSessionHandle> {
-    const h = new GrokSession(opts, `sess-${++seq}`);
+    const h = new GrokSession(opts, nextSessionId());
     this.sessions.set(h.info().id, h);
     return h;
   }

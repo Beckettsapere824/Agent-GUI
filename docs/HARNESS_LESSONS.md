@@ -38,6 +38,11 @@ Portable lessons adapted from [agent-harness](https://github.com/Beckettsapere82
 
 ## Lessons captured
 
+### 2026-12-05 — Inspect, handoff, and the harness files
+
+1. **Step history is not a second schema** — Input, output, target, and session id are sections of `session-handoff.md` (progress-style bullets for the card, action-ledger blocks for the step log) plus a `runs.md` entry. Mitigation: patch only those sections and keep Timing, Resume checklist, and Known failure modes.
+2. **Web stdin is not a pipe** — The browser holds a synthetic session after a `tool_call` and accepts one line. The desktop host writes the process stdin. The event note has to say which one happened.
+
 ### 2026-12-05 — Public face and Grok
 
 1. **README lagged the roadmap** — Public README still said CP1 while CP22 was done. Mitigation: README status tracks ROADMAP, and Grok claims stay inside what `src/agent/grok/` actually does.

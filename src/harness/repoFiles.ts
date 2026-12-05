@@ -1,6 +1,11 @@
 /** Harness files this app reads and writes. Same names as agent-harness. */
 
-export const HARNESS_FILE_NAMES = ["feature_list.json", "progress.md"] as const;
+export const HARNESS_FILE_NAMES = [
+  "feature_list.json",
+  "progress.md",
+  "session-handoff.md",
+  "runs.md",
+] as const;
 
 export type HarnessFileName = (typeof HARNESS_FILE_NAMES)[number];
 

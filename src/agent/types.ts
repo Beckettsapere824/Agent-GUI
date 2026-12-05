@@ -4,7 +4,7 @@ import type { NormalizedEvent } from "../runtime/transcript";
 
 export type SessionStatus = "idle" | "starting" | "running" | "stopped" | "error";
 
-export type SessionTransport = "demo" | "file-tail" | "stdio" | "scripted" | "grok" | "none";
+export type SessionTransport = "demo" | "file-tail" | "stdio" | "scripted" | "grok" | "handoff" | "none";
 
 export interface AgentSessionInfo {
   id: string;
@@ -54,6 +54,16 @@ export interface AgentRuntime {
    * Multi-step tool loop with approval. No network. Executes read_file / write_file / bash.
    */
   attachScriptedLoop(label?: string): AgentSessionHandle;
+  /**
+   * Pass one task card from one agent node to another.
+   * Approval uses the same gate as a tool call. Reject does not move ownership.
+   */
+  attachHandoff(opts?: {
+    label?: string;
+    summary?: string;
+    fromNodeId?: string;
+    toNodeId?: string;
+  }): AgentSessionHandle;
   /**
    * Multi-turn xAI Responses loop on a graph agent. Missing key or model
    * resolves to an error event and does not call the network. Tool calls

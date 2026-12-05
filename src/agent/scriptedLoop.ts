@@ -51,6 +51,7 @@ export async function runScriptedLoop(opts: {
         kind: "think",
         label: step.think,
         nodeId: agentNodeId(),
+        step: { input: step.think, output: "", targetNodeId: agentNodeId() },
       },
     ]);
     if (!step.call) continue;
@@ -69,6 +70,11 @@ export async function runScriptedLoop(opts: {
           label: "rejected",
           detail: "Human rejected the tool call. Loop stopped. The tool did not run.",
           nodeId: agentNodeId(),
+          step: {
+            input: JSON.stringify(step.call ?? {}, null, 2),
+            output: "Human rejected the tool call. Loop stopped. The tool did not run.",
+            targetNodeId: agentNodeId(),
+          },
         },
       ]);
       return "rejected";

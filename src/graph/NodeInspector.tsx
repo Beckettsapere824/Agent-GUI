@@ -4,6 +4,10 @@ import { useHarnessStore } from "../store/harnessStore";
 import { useLinkStore } from "../store/linkStore";
 import { useOSStore } from "../store/osStore";
 import { ToolRunPanel } from "./ToolRunPanel";
+import { HandoffPanel } from "./HandoffPanel";
+import { StepDetailView } from "../runtime/StepDetailView";
+import { eventTouchesNode } from "../runtime/stepDetail";
+import { useActivityStore } from "../store/activityStore";
 
 export function NodeInspector() {
   const selectedNodeId = useGraphStore((s) => s.selectedNodeId);
@@ -18,6 +22,9 @@ export function NodeInspector() {
   const bind = useLinkStore((s) => s.bind);
   const unbind = useLinkStore((s) => s.unbind);
   const [bindTarget, setBindTarget] = useState("");
+  const events = useActivityStore((s) => s.events);
+  const selectedEventId = useActivityStore((s) => s.selectedEventId);
+  const selectEvent = useActivityStore((s) => s.selectEvent);
 
   const linked = useMemo(() => {
     if (!node) return [];
@@ -47,6 +54,9 @@ export function NodeInspector() {
   }
 
   const d = node.data;
+  const nodeEvents = events.filter((event) => eventTouchesNode(event, node.id));
+  const openEvent =
+    nodeEvents.find((event) => event.id === selectedEventId) ?? nodeEvents[0] ?? null;
 
   return (
     <div className="h-full flex flex-col text-xs">
@@ -105,6 +115,12 @@ export function NodeInspector() {
                 </div>
               )}
             </Field>
+            {d.attribution && (
+              <Field label="Ownership">
+                <div className="text-amber-200/90 whitespace-pre-wrap">{d.attribution}</div>
+              </Field>
+            )}
+            <HandoffPanel fromNodeId={node.id} />
           </>
         )}
 
@@ -143,6 +159,29 @@ export function NodeInspector() {
             />
           </Field>
         )}
+
+        <div className="pt-2 border-t border-border space-y-1.5">
+          <div className="text-[10px] uppercase tracking-wide text-gray-500">Steps</div>
+          {nodeEvents.length === 0 && (
+            <div className="text-gray-600 text-[11px]">No recorded step for this node</div>
+          )}
+          {nodeEvents.slice(0, 6).map((event) => (
+            <button
+              key={event.id}
+              type="button"
+              className={`w-full text-left px-2 py-1 rounded border ${
+                openEvent?.id === event.id ? "border-amber-500/40 bg-amber-500/5" : "border-border"
+              }`}
+              onClick={() => selectEvent(event.id)}
+            >
+              <div className="text-gray-200 truncate">{event.label}</div>
+              <div className="text-[10px] text-gray-600 font-mono truncate">
+                {event.sessionId ?? "no session"}
+              </div>
+            </button>
+          ))}
+          {openEvent && <StepDetailView event={openEvent} />}
+        </div>
 
         <div className="pt-2 border-t border-border space-y-1.5">
           <div className="text-[10px] uppercase tracking-wide text-gray-500">Harness links</div>

@@ -73,7 +73,7 @@ export function ToolRunPanel({ nodeId }: { nodeId: string }) {
         },
         root || undefined
       );
-      publishExecution(exec);
+      publishExecution(exec, undefined, { name: node.data.label, arguments: args });
       setResult(exec);
     } catch (e) {
       setResult({

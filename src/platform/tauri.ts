@@ -87,6 +87,22 @@ export const tauriPlatform: Platform = {
     await invoke("kill_stream_command", { sessionId });
   },
 
+  async writeStreamStdin(sessionId: string, line: string): Promise<{ written: boolean; note: string }> {
+    try {
+      await invoke("write_stream_stdin", { sessionId, line });
+      return {
+        written: true,
+        note: `Wrote ${line.length} bytes to the process stdin.`,
+      };
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      return {
+        written: false,
+        note: message || "stdin write failed",
+      };
+    }
+  },
+
   async saveProjectBlob(key: string, json: string): Promise<void> {
     await invoke("save_project_blob", { key, json });
   },

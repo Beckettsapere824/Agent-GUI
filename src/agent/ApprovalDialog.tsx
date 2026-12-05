@@ -4,14 +4,18 @@ import { findToolNode } from "../tools/bindings";
 import { useGraphStore } from "../store/graphStore";
 import { useOSStore } from "../store/osStore";
 
-/** Human gate for model and stdio tool calls. Reject stops the loop. */
+/** Human gate for tool calls and agent handoffs. Reject does not run the action. */
 export function ApprovalDialog() {
   const pending = useApprovalStore((s) => s.pending);
 
   useEffect(() => {
     if (!pending) return;
-    const node = findToolNode(useGraphStore.getState().graph, pending.call.name);
-    if (node) useGraphStore.getState().setSelection(node.id, null);
+    if (pending.handoff) {
+      useGraphStore.getState().setSelection(pending.handoff.toNodeId, null);
+    } else if (pending.call) {
+      const node = findToolNode(useGraphStore.getState().graph, pending.call.name);
+      if (node) useGraphStore.getState().setSelection(node.id, null);
+    }
     useOSStore.getState().openWindow({
       id: "main-graph",
       title: "Agent Graph",
@@ -38,29 +42,50 @@ export function ApprovalDialog() {
 
   if (!pending) return null;
 
-  const args = JSON.stringify(pending.call.arguments, null, 2);
+  const handoff = pending.handoff;
+  const graph = useGraphStore.getState().graph;
+  const from = handoff ? graph.nodes.find((n) => n.id === handoff.fromNodeId) : undefined;
+  const to = handoff ? graph.nodes.find((n) => n.id === handoff.toNodeId) : undefined;
+  const args = pending.call ? JSON.stringify(pending.call.arguments, null, 2) : "";
 
   return (
     <div className="absolute inset-0 z-[10001] flex items-center justify-center bg-black/55">
       <div
         className="w-[min(480px,94vw)] rounded-lg border border-amber-500/40 bg-[#12151c] shadow-2xl"
         role="dialog"
-        aria-label="Approve tool call"
+        aria-label={handoff ? "Approve handoff" : "Approve tool call"}
       >
         <div className="h-10 flex items-center justify-between px-4 border-b border-border">
-          <span className="text-sm text-amber-200 font-medium">Approve tool call</span>
+          <span className="text-sm text-amber-200 font-medium">
+            {handoff ? "Approve handoff" : "Approve tool call"}
+          </span>
           <span className="text-[10px] uppercase tracking-wide text-gray-500">{pending.source}</span>
         </div>
         <div className="p-4 space-y-2 text-xs">
-          <div className="font-mono text-gray-100">{pending.call.name}</div>
-          <p className="text-gray-300">{pending.summary}</p>
+          {handoff ? (
+            <>
+              <div className="font-mono text-gray-100">
+                {from?.data.label ?? handoff.fromNodeId} → {to?.data.label ?? handoff.toNodeId}
+              </div>
+              <p className="text-gray-300 whitespace-pre-wrap">{handoff.summary}</p>
+              <p className="text-[11px] text-gray-500">
+                Target node {handoff.toNodeId}. Session {pending.sessionId}.
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="font-mono text-gray-100">{pending.call?.name}</div>
+              <p className="text-gray-300">{pending.summary}</p>
+              <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap font-mono text-[10px] text-gray-400 bg-[#0f1115] border border-border rounded p-2">
+                {args}
+              </pre>
+            </>
+          )}
           <p className="text-[11px] text-gray-500">{pending.allowNote}</p>
-          <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap font-mono text-[10px] text-gray-400 bg-[#0f1115] border border-border rounded p-2">
-            {args}
-          </pre>
           <p className="text-[10px] text-gray-600">
-            Reject stops this loop and does not run the tool. Esc rejects. Bash still has to pass the
-            shell allowlist.
+            {handoff
+              ? "Reject leaves ownership where it is. Esc rejects. Stop cancels a running handoff session."
+              : "Reject stops this loop and does not run the tool. Esc rejects. Bash still has to pass the shell allowlist."}
           </p>
         </div>
         <div className="flex gap-2 px-4 pb-4">

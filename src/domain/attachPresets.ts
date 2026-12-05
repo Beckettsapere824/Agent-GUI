@@ -1,4 +1,4 @@
-/** Named session attach recipes (file tail / stdio / demo). */
+import { STDIO_TOOL_WAIT_COMMAND } from "../platform/stdioWait";
 
 export type AttachPresetKind = "demo" | "tail" | "stdio" | "grok";
 
@@ -43,9 +43,9 @@ export const ATTACH_PRESETS: AttachPreset[] = [
   {
     id: "stdio-tool-call",
     name: "Stdio: tool_call",
-    description: "Print one read_file tool_call. Approval runs it on the graph. Result is not written back to stdin.",
+    description: "Print one read_file tool_call, then wait for one stdin line. Approve writes the tool_result.",
     kind: "stdio",
-    command: `echo '{"type":"tool_call","name":"read_file","arguments":{"path":"Cargo.toml"}}'`,
+    command: STDIO_TOOL_WAIT_COMMAND,
     suggestedProfileId: "coding",
   },
   {

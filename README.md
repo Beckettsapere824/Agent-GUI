@@ -19,7 +19,7 @@ You work on a graph of agents, tools, skills, and files. A harness is the same s
 
 ## Status
 
-Checkpoints **CP0–CP22** are in the tree, plus a Grok graph runtime and a kernel slice (K1–K3). **CP23** (Tauri packaging / native-watch hardening) is still open. See [ROADMAP.md](./ROADMAP.md) and [docs/EXIT_CRITERIA.md](./docs/EXIT_CRITERIA.md).
+Checkpoints **CP0–CP22** are in the tree, plus a Grok graph runtime and kernel slices **K1–K4**. **CP23** (Tauri packaging / native-watch hardening) is still open. See [ROADMAP.md](./ROADMAP.md) and [docs/EXIT_CRITERIA.md](./docs/EXIT_CRITERIA.md).
 
 This is not a production agent and not an official xAI integration.
 
@@ -27,18 +27,25 @@ What actually runs:
 
 - **Tool nodes.** `read_file`, `write_file`, and `bash` execute. A `reads` or `writes` edge limits the path to that file. Bash goes through the existing allowlist. Other labels refuse and say why.
 - **Approval loop.** Scripted loop (no API key) proposes those tools one at a time. Reject stops the loop and does not run the tool. Approve runs the same executor as the inspector and lights the tool, the file, and the uses/reads/writes edges.
+- **Inspect.** Click a session event or a graph node that a step touched. The pane shows input, output, target node, and session id, and each field can be copied. Tool runs keep the call JSON and the executor output, not only the one-line label.
+- **Handoff.** Two agent nodes can pass a task card. **Hand off** opens the same approval dialog as a tool call. Approve stamps ownership on the graph (`handed to` / `owns · from`). Reject or Stop does not move ownership.
+- **Harness files.** Harness → Tasks reads and writes `feature_list.json` and `progress.md`. Step history and the handoff card are written into `session-handoff.md` (the existing handoff sections, plus an action-ledger style step log). A handoff also prepends `runs.md`. Under `npm run dev`, a reload that only reads those files restores the card and the steps. No second file format was added. The [agent-harness](https://github.com/Beckettsapere824/agent-harness) repo was not modified.
 - **Grok loop.** Runtime's Grok bar targets a graph agent. A missing key or model id does not call the network. With both set, `POST https://api.x.ai/v1/responses` can run several turns. Tool calls use the same approval dialog. See [docs/GROK.md](./docs/GROK.md).
-- **Stdio tool calls.** A stdout line `{"type":"tool_call",...}` opens the same dialog. The result is not written back to the process stdin.
-- **Harness files.** Harness → Tasks reads `feature_list.json` and `progress.md`. Marking a feature in progress or done (evidence required) writes those files. Under `npm run dev`, a reload restores that status from the files.
+- **Stdio tool calls.** A stdout line `{"type":"tool_call",...}` opens the same dialog. On approve, one `tool_result` JSON line is written to that session's stdin. The web host has no OS pipe: it holds the synthetic session open after the tool_call, accepts that one line, and exits 0. The desktop host writes the process stdin (`write_stream_stdin`). Reject does not write stdin.
 - **Demo.** Run demo is still a scripted transcript. It lights nodes and does not execute tools or call xAI.
 
 On the web, tool file I/O uses an in-memory workspace seeded with `Cargo.toml` and `src/main.rs`. The desktop build uses the process working directory.
 
-### Demo the three kernel pieces
+### Demo inspect, handoff, and the file round-trip
 
-1. **Tools.** Open Agent Graph, select `read_file`, click **Run tool**. The result names the reads edge and a byte count. `bash` with `rm -rf` is refused by the allowlist.
-2. **Loop.** Runtime → **Scripted loop**. Approve `read_file`, then reject `bash`. The loop stops and `src/main.rs` is unchanged. **Run demo** still plays with no key and no approval dialog. **Run loop** on the Grok bar with an empty key records an error and does not fetch.
-3. **Harness sync.** Harness → Tasks. Pick a `todo` feature, click **In progress**, then reload. The status comes back from `feature_list.json`. **Mark done** stays disabled until the evidence field is filled.
+Apply the **Coding** profile first if a saved project is missing the Reviewer node. The sample graph has Coding Agent and Reviewer. No API key.
+
+1. **Inspect.** Runtime → **Scripted loop**. Approve `read_file`. Click that event. The pane shows the call JSON as input, the read output, target node `tool-1`, and the session id. **Copy** works on each field. The same fields are on the graph: click `read_file` or `Cargo.toml`.
+2. **Handoff.** Runtime → **Hand off** (or select Coding Agent and use **Hand off** in the inspector). The dialog names both agents and the summary. **Reject** leaves both nodes without an owner line. Run it again and **Approve**. Reviewer shows `owns · from Coding Agent` and the summary. Coding Agent shows `handed to Reviewer`.
+3. **File round-trip.** Those writes land in `session-handoff.md` (`## Agent handoff` and `## Step log`) and a new block at the top of `runs.md`. Reload the page. The event list comes back from the step log, and the ownership lines come back from the handoff section. Clear only hides them until the next reload.
+4. **Stdio stdin.** Runtime → Attach → **Stdio: tool_call**. Approve. A `stdin` event records the `tool_result` line. On the web host the note says the stdin was synthetic. Reject writes nothing and stops the session.
+
+`npm test` and `npm run build` do not need a key.
 
 ## Architecture
 
@@ -61,8 +68,8 @@ flowchart LR
 | Surface | Role |
 | --- | --- |
 | Graph | Agents, tools, skills, files. Profiles swap a whole graph. Tool nodes can execute. |
-| Harness | Progressive-disclosure tree, plus Tasks bound to `feature_list.json` and `progress.md`. |
-| Runtime | Sessions. Transports: `demo`, `file-tail`, `stdio`, `scripted`, `grok`. |
+| Harness | Progressive-disclosure tree, plus Tasks bound to `feature_list.json` and `progress.md`. Step and handoff state also round-trip through `session-handoff.md` and `runs.md`. |
+| Runtime | Sessions. Transports: `demo`, `file-tail`, `stdio`, `scripted`, `handoff`, `grok`. |
 | Files / Shell | Local read and command helpers. Shell uses the same allowlist as `bash`. |
 
 State is Zustand. The graph view is [@xyflow/react](https://reactflow.dev/). The shell is React + Vite, and the desktop host is [Tauri 2](https://v2.tauri.app/).

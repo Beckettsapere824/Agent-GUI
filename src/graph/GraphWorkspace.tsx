@@ -22,6 +22,7 @@ import { ToolNode } from "./nodes/ToolNode";
 import { SkillNode } from "./nodes/SkillNode";
 import { FileNode } from "./nodes/FileNode";
 import { useActivityStore } from "../store/activityStore";
+import { eventTouchesNode } from "../runtime/stepDetail";
 import { domainToFlow, useGraphStore } from "../store/graphStore";
 import { GraphToolbar } from "./GraphToolbar";
 import { NodeInspector } from "./NodeInspector";
@@ -38,6 +39,7 @@ const edgeStroke: Record<string, string> = {
   writes: "#10b981",
   reads: "#10b981",
   manages: "#8b5cf6",
+  handoff: "#f59e0b",
 };
 
 export function GraphWorkspace() {
@@ -197,6 +199,8 @@ export function GraphWorkspace() {
   const onNodeClick = useCallback(
     (_: React.MouseEvent, node: RFNode) => {
       setSelection(node.id, null);
+      const hit = useActivityStore.getState().events.find((event) => eventTouchesNode(event, node.id));
+      useActivityStore.getState().selectEvent(hit?.id ?? null);
     },
     [setSelection]
   );

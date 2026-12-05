@@ -18,3 +18,6 @@ npm run dev
 7. Tauri: stream_command + kill on Stop
 8. Runtime Grok bar visible with no key; Run loop errors locally and the shell stays up
 9. Grok profile adds a Grok node beside Local Agent (no network call)
+10. Click a runtime event: input, output, target node, session id, Copy
+11. Hand off between two agents; Reject leaves ownership unchanged
+12. Reload restores that handoff from session-handoff.md

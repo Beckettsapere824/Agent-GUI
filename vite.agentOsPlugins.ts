@@ -36,7 +36,7 @@ function harnessFile(root: string, name: string): string | null {
   return full;
 }
 
-/** Dev-server read/write for feature_list.json and progress.md only. */
+/** Dev-server read/write for the harness contract files the GUI round-trips. */
 export function harnessFilesPlugin(): Plugin {
   return {
     name: "agent-os-harness-files",

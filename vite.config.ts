@@ -8,6 +8,11 @@ export default defineConfig({
   server: {
     port: 1420,
     strictPort: true,
+    watch: {
+      // GUI writes these. Watching them reloads the client mid-session and
+      // resets in-memory session state. Reads go through the dev middleware.
+      ignored: ["**/feature_list.json", "**/progress.md", "**/session-handoff.md", "**/runs.md"],
+    },
   },
   envPrefix: ["VITE_", "TAURI_"],
   build: {

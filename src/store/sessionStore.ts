@@ -3,8 +3,11 @@ import { cancelSessionApprovals } from "../agent/approval";
 import { agentRuntime } from "../agent/runtime";
 import type { AgentSessionInfo, GrokAttachOptions } from "../agent/types";
 import { autoMapEvent } from "../graph/autoMap";
+import { getPlatform } from "../platform";
 import type { NormalizedEvent } from "../runtime/transcript";
 import { approveAndRun } from "../tools/gate";
+import { scheduleTracePersist } from "../harness/tracePersist";
+import { formatToolResultLine } from "../tools/stdioResult";
 import type { ToolCall } from "../tools/types";
 import { useActivityStore } from "./activityStore";
 
@@ -20,6 +23,7 @@ interface SessionState {
   refresh: () => void;
   startDemo: () => void;
   startScriptedLoop: () => void;
+  startHandoff: (opts?: { summary?: string; fromNodeId?: string; toNodeId?: string }) => void;
   attachTail: (path: string) => Promise<void>;
   attachStdio: (command: string, cwd?: string) => Promise<void>;
   attachGrok: (opts: GrokAttachOptions) => Promise<void>;
@@ -44,28 +48,69 @@ function ingest(batch: NormalizedEvent[], autoMap: boolean, sessionId: string) {
       label: e.label,
       detail: e.detail,
       nodeId,
+      nodeIds: e.nodeIds,
       sessionId,
       ts: e.ts,
+      step: e.step
+        ? {
+            input: e.step.input,
+            output: e.step.output,
+            targetNodeId: e.step.targetNodeId ?? nodeId,
+            sessionId,
+          }
+        : undefined,
     });
+    if (e.step?.output) scheduleTracePersist();
   }
 }
 
 /** Stdio tool_call lines use the same approval gate and executor as the model loop. */
 async function handleProposal(call: ToolCall, sessionId: string) {
+  const callInput = JSON.stringify({ name: call.name, arguments: call.arguments, callId: call.callId ?? "" }, null, 2);
   useActivityStore.getState().push({
     kind: "tool",
     label: call.name,
     detail: "awaiting approval",
     sessionId,
+    step: {
+      input: callInput,
+      output: "",
+      sessionId,
+    },
   });
   const result = await approveAndRun(call, sessionId, "stdio");
+  if (result.decision === "approve" && result.execution) {
+    const line = formatToolResultLine(call, result.execution);
+    const platform = await getPlatform();
+    const wrote = await platform.writeStreamStdin(sessionId, line);
+    useActivityStore.getState().push({
+      kind: wrote.written ? "tool" : "error",
+      label: "stdin",
+      detail: wrote.note,
+      sessionId,
+      nodeId: result.execution.nodeIds[0],
+      step: {
+        input: line,
+        output: wrote.written ? `${wrote.note}\n${line}` : wrote.note,
+        targetNodeId: result.execution.nodeIds[0],
+        sessionId,
+      },
+    });
+    scheduleTracePersist();
+  }
   if (result.decision === "reject") {
     useActivityStore.getState().push({
       kind: "error",
       label: "rejected",
-      detail: "Human rejected the tool call. Session stopped. The tool did not run.",
+      detail: "Human rejected the tool call. Session stopped. The tool did not run. Stdin was not written.",
       sessionId,
+      step: {
+        input: callInput,
+        output: "Human rejected the tool call. Session stopped. The tool did not run. Stdin was not written.",
+        sessionId,
+      },
     });
+    scheduleTracePersist();
     useSessionStore.getState().stopSession(sessionId);
   }
   useSessionStore.getState().refresh();
@@ -129,6 +174,18 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   startScriptedLoop: () => {
     if (get().exclusive) get().stopActive();
     bindHandle(agentRuntime.attachScriptedLoop(`loop-${Date.now().toString(36).slice(-4)}`));
+  },
+
+  startHandoff: (opts) => {
+    if (get().exclusive) get().stopActive();
+    bindHandle(
+      agentRuntime.attachHandoff({
+        label: `handoff-${Date.now().toString(36).slice(-4)}`,
+        summary: opts?.summary,
+        fromNodeId: opts?.fromNodeId,
+        toNodeId: opts?.toNodeId,
+      })
+    );
   },
 
   attachTail: async (path) => {

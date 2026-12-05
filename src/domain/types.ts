@@ -13,6 +13,11 @@ export interface GraphNodeData {
   /** Last real tool effect on this node (survives the highlight flash). */
   effect?: string;
   /**
+   * Ownership line after an accepted handoff. Restored from session-handoff.md.
+   * A second line, when present, is the task summary.
+   */
+  attribution?: string;
+  /**
    * Preferred session transport for an agent node.
    * `grok` marks the xAI Responses runtime. `observe` is demo / file-tail / stdio.
    */
@@ -31,7 +36,7 @@ export interface DomainEdge {
   id: string;
   source: string;
   target: string;
-  kind?: "uses" | "writes" | "reads" | "manages";
+  kind?: "uses" | "writes" | "reads" | "manages" | "handoff";
 }
 
 export interface DomainGraph {

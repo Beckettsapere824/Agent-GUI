@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ATTACH_PRESETS, type AttachPreset } from "../domain/attachPresets";
 import { applyProfile } from "../domain/profiles";
 import { useActivityStore } from "../store/activityStore";
+import { useGraphStore } from "../store/graphStore";
 import { useSessionStore } from "../store/sessionStore";
+import { StepDetailView } from "./StepDetailView";
 import { focusGrokAttach, GrokAttach } from "./GrokAttach";
 import { hintProfileFromEvents, type ProfileHint } from "./profileHints";
 import { parseTranscript } from "./transcript";
@@ -57,6 +59,9 @@ export function RuntimePanel() {
     filterSessionId == null
       ? allEvents
       : allEvents.filter((e) => !e.sessionId || e.sessionId === filterSessionId);
+  const selectedEventId = useActivityStore((s) => s.selectedEventId);
+  const selectEvent = useActivityStore((s) => s.selectEvent);
+  const selectedEvent = allEvents.find((e) => e.id === selectedEventId) ?? null;
   const running = useActivityStore((s) => s.running);
   const mode = useActivityStore((s) => s.mode);
   const clear = useActivityStore((s) => s.clear);
@@ -67,6 +72,7 @@ export function RuntimePanel() {
 
   const startDemo = useSessionStore((s) => s.startDemo);
   const startScriptedLoop = useSessionStore((s) => s.startScriptedLoop);
+  const startHandoff = useSessionStore((s) => s.startHandoff);
   const stopActive = useSessionStore((s) => s.stopActive);
   const stopSession = useSessionStore((s) => s.stopSession);
   const detachAll = useSessionStore((s) => s.detachAll);
@@ -195,6 +201,14 @@ export function RuntimePanel() {
             title="Real read_file, bash, and write_file. Each call waits for approval. No API key."
           >
             Scripted loop
+          </button>
+          <button
+            className="h-6 px-2 rounded text-[10px] bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"
+            onClick={() => startHandoff()}
+            disabled={running}
+            title="Pass a task card from the first agent to the second. Approval uses the same gate. Reject does not move ownership."
+          >
+            Hand off
           </button>
           <button
             className="h-6 px-2 rounded text-[10px] text-gray-300 hover:bg-white/5 border border-border"
@@ -441,32 +455,49 @@ export function RuntimePanel() {
       <div className="flex-1 min-h-0 overflow-y-auto">
         {events.length === 0 ? (
           <div className="p-6 text-center text-gray-600 text-xs space-y-1">
-            <div>Run demo, Scripted loop, or a Grok loop when a key and model id are set</div>
-            <div className="text-[10px]">Tool calls from the loop or stdio wait for approval. A missing key does not call the network.</div>
+            <div>Run demo, Scripted loop, Hand off, or a Grok loop when a key and model id are set</div>
+            <div className="text-[10px]">Tool calls and handoffs wait for approval. A missing key does not call the network.</div>
           </div>
         ) : (
           <ul className="divide-y divide-border/40">
             {events.map((e) => (
-              <li key={e.id} className="px-3 py-1.5 flex gap-2 items-start text-[11px]">
-                <span
-                  className={`shrink-0 mt-0.5 text-[9px] uppercase tracking-wide px-1.5 py-0.5 rounded ${kindBadge[e.kind] ?? "bg-white/5 text-gray-500"}`}
+              <li key={e.id}>
+                <button
+                  type="button"
+                  className={`w-full px-3 py-1.5 flex gap-2 items-start text-[11px] text-left ${
+                    e.id === selectedEventId ? "bg-amber-500/10" : "hover:bg-white/[0.03]"
+                  }`}
+                  onClick={() => {
+                    selectEvent(e.id);
+                    const nodeId = e.step?.targetNodeId ?? e.nodeId;
+                    if (nodeId) useGraphStore.getState().setSelection(nodeId, null);
+                  }}
                 >
-                  {e.kind}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className={`${kindColor[e.kind] ?? "text-gray-300"} truncate`}>{e.label}</div>
-                  {e.detail && (
-                    <div className="text-gray-600 truncate font-mono text-[10px]">{e.detail}</div>
+                  <span
+                    className={`shrink-0 mt-0.5 text-[9px] uppercase tracking-wide px-1.5 py-0.5 rounded ${kindBadge[e.kind] ?? "bg-white/5 text-gray-500"}`}
+                  >
+                    {e.kind}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className={`${kindColor[e.kind] ?? "text-gray-300"} truncate`}>{e.label}</div>
+                    {e.detail && (
+                      <div className="text-gray-600 truncate font-mono text-[10px]">{e.detail}</div>
+                    )}
+                  </div>
+                  {e.nodeId && (
+                    <span className="text-[9px] text-gray-600 font-mono shrink-0">{e.nodeId}</span>
                   )}
-                </div>
-                {e.nodeId && (
-                  <span className="text-[9px] text-gray-600 font-mono shrink-0">{e.nodeId}</span>
-                )}
+                </button>
               </li>
             ))}
           </ul>
         )}
       </div>
+      {selectedEvent && (
+        <div className="shrink-0 max-h-[46%] overflow-y-auto border-t border-border bg-[#0c0e14] p-3">
+          <StepDetailView event={selectedEvent} />
+        </div>
+      )}
     </div>
   );
 }

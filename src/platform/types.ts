@@ -58,10 +58,15 @@ export interface Platform {
   loadProjectBlob(key: string): Promise<string | null>;
   watchPath(path: string, onEvent: (ev: FsWatchEvent) => void, intervalMs?: number): () => void;
   /**
-   * Read feature_list.json or progress.md.
+   * Read a harness contract file: feature_list.json, progress.md, session-handoff.md, or runs.md.
    * `repo` = dev server file, `cwd` = Tauri process directory, `seed` = copy bundled with the UI.
    */
   readHarnessFile(name: string): Promise<{ text: string; source: "repo" | "cwd" | "seed" }>;
-  /** Write one of those two files. Does not invent a second schema. */
+  /** Write one harness contract file. Does not invent a second schema. */
   writeHarnessFile(name: string, content: string): Promise<"repo" | "cwd" | "memory">;
+  /**
+   * Write one line to a stdio session's stdin.
+   * Web holds a synthetic session open after a tool_call. Tauri writes the OS pipe.
+   */
+  writeStreamStdin(sessionId: string, line: string): Promise<{ written: boolean; note: string }>;
 }
