@@ -4,6 +4,13 @@ Newest at top.
 
 ---
 
+### 2026-12-05 — CP23 desktop cut
+- **Feature:** CP23
+- **Outcome:** completed
+- **What advanced:** Packaged Grok calls use a Rust command instead of the Vite proxy. The process enforces the shell allowlist. Native watch falls back to poll. Project writes are atomic. Docs and an unsigned release workflow are in the tree. No tag was pushed.
+- **Handoff quality:** clean
+- **Notes:** Not an official xAI integration. Demo still starts with no key. Signing, auto-update, and crash telemetry remain out.
+
 ### 2026-12-05 — inspectable steps and agent handoff
 - **Feature:** K4
 - **Outcome:** completed

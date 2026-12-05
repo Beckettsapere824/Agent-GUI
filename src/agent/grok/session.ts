@@ -5,7 +5,8 @@ import {
   GROK_KEY_MISSING,
   GROK_MODEL_MISSING,
   GROK_PROMPT_MISSING,
-  resolveGrokRequest,
+  canCallXai,
+  resolveGrokLaunch,
 } from "./config";
 
 /**
@@ -83,12 +84,13 @@ export class GrokSession implements AgentSessionHandle {
       return;
     }
 
-    const req = resolveGrokRequest({
+    const req = await resolveGrokLaunch({
       apiKey: this.opts.apiKey,
       model: this.opts.model,
       baseUrl: this.opts.baseUrl,
     });
-    if (!req.apiKey) {
+    if (!alive()) return;
+    if (!canCallXai(req.apiKey, req.useHostKey)) {
       fail(GROK_KEY_MISSING);
       return;
     }
@@ -102,7 +104,8 @@ export class GrokSession implements AgentSessionHandle {
       sessionId: this.id,
       prompt,
       signal: ac.signal,
-      apiKey: req.apiKey,
+      apiKey: req.apiKey ?? "",
+      useHostKey: req.useHostKey,
       model: req.model,
       baseUrl: req.baseUrl,
       nodeId,

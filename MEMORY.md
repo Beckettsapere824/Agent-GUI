@@ -9,8 +9,8 @@ Newest at top of each section.
 ### Current focus
 
 - Soft product exit **G1–G6** met (shell through link persistence).
-- Grok graph runtime plus kernel slices K1–K4: executable tools, approval loop, inspectable steps, two-agent handoff, harness file sync including session-handoff.md. Not a production agent.
-- **Next exact product work:** CP23 Tauri packaging notes and native-watch vs web poll. Do not require `XAI_API_KEY`.
+- Grok graph runtime plus kernel slices K1–K4, and CP23 (packaged xAI path, process allowlist, native watch fallback). Not a production agent and not an official xAI integration.
+- **Next exact product work:** none required for CP23. Do not push a release tag until a local `tauri build` is proven. Do not start MCP.
 
 ### Done
 

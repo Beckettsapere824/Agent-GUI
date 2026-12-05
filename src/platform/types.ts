@@ -37,6 +37,19 @@ export type FsWatchEvent = {
 export type StdioLine = { sessionId: string; stream: "stdout" | "stderr" | string; line: string };
 export type StdioEnd = { sessionId: string; code: number; durationMs: number };
 
+/** Where the desktop process found a key. The value itself is not returned. */
+export type XaiKeyLocation = "env" | "file" | "missing";
+
+export interface XaiHostResult {
+  status: number;
+  text: string;
+  contentType: string;
+  retryAfter?: string;
+  keySource: "request" | "env" | "file" | "missing";
+  cancelled?: boolean;
+  timedOut?: boolean;
+}
+
 export interface Platform {
   kind: HostKind;
   hostInfo(): Promise<HostInfo>;
@@ -69,4 +82,21 @@ export interface Platform {
    * Web holds a synthetic session open after a tool_call. Tauri writes the OS pipe.
    */
   writeStreamStdin(sessionId: string, line: string): Promise<{ written: boolean; note: string }>;
+  /**
+   * Desktop only. Reports whether XAI_API_KEY or ~/.agent-os/xai_api_key is set.
+   * Does not call the network and does not return the secret.
+   */
+  xaiKeyStatus?(): Promise<XaiKeyLocation>;
+  /**
+   * Desktop only. POST/GET https://api.x.ai/v1 from the Rust process so a
+   * packaged window does not depend on the Vite `/__agent-os/xai` proxy.
+   */
+  xaiFetch?(args: {
+    requestId: string;
+    path: "models" | "responses";
+    key: string;
+    body?: string;
+    signal?: AbortSignal;
+    onChunk?: (chunk: string) => void;
+  }): Promise<XaiHostResult>;
 }

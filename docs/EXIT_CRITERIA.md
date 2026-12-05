@@ -19,8 +19,8 @@ A production agent OS shell is ready when a developer can open the desktop, load
 | **G5** | Links persist in project snapshot / export / import | Met (CP22) |
 | **G6** | Portable operating harness in-repo (AGENT.md … init/audit) | Met (H001) |
 | **G7** | `./init.sh` green on clean clone (`npm run build`) | Soft — confirm locally |
-| **G8** | Native Tauri desktop path production-hardened (FS notify, packaging) | Open |
-| **G9** | Real agent attach beyond demo/replay | Partial — stdio and file-tail are in the tree; a Grok Responses turn can light one graph node when `XAI_API_KEY` is set, and stays off the network when it is not. Not a tool-executing agent loop. |
+| **G8** | Native Tauri desktop path (FS notify, packaged xAI command, process allowlist) | Met for the unsigned cut. Signing, auto-update, and crash telemetry are not in the tree. See docs/RELEASE.md. |
+| **G9** | Real agent attach beyond demo/replay | Partial — stdio, file-tail, an approval-gated tool loop, and a Grok Responses loop are in the tree. A missing key does not call the network. Not a production agent and not an official xAI integration. |
 
 ### Soft product exit
 

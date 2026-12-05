@@ -1,0 +1,14 @@
+name: Feature
+description: A change to the local Agent OS shell
+labels: []
+body:
+  - type: textarea
+    attributes:
+      label: What should change
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What it should not become
+      description: This app is a local graph and harness shell. It is not an official xAI product, a plugin store, or a hosted bot.
+      value: Not an official xAI integration. Demo mode still starts with no API key.

@@ -73,17 +73,19 @@
     },
     {
       "id": "CP23",
-      "title": "Production Tauri hardening (native notify + packaging notes)",
-      "status": "todo",
+      "title": "Production Tauri hardening (native notify, packaged xAI path, process allowlist)",
+      "status": "done",
       "priority": 6,
       "depends_on": ["CP22"],
       "definition_of_done": [
         "Documented native FS watch path vs web poll",
-        "Smoke path for tauri dev documented in README",
-        "No regression on web demo"
+        "Smoke path for tauri dev and tauri build documented",
+        "Packaged and tauri dev Grok calls use the Rust command, not /__agent-os/xai",
+        "Shell allowlist is enforced in the Tauri process before spawn",
+        "No regression on the web demo, which still starts with no API key"
       ],
-      "evidence": "",
-      "notes": "Maps to EXIT G8. Still todo. Not started by the kernel slice."
+      "evidence": "2026-12-05 npm test (37), npm run build, npm run check:grok, cargo test (5). A production bundle built with VITE_XAI_API_KEY set did not contain that value. npm run tauri build --no-bundle produced src-tauri/target/release/agent-os; launched with Vite stopped and no key, the badge was TAURI and the Grok bar did not call the network. Browser: scripted read_file inspect and an approved handoff.",
+      "notes": "Unsigned installers, auto-update, and crash telemetry are not in this cut. See docs/RELEASE.md. Not an official xAI integration."
     },
     {
       "id": "GROK1",

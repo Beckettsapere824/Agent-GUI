@@ -1,0 +1,26 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Local desktop shell. File, shell, and xAI commands are this app's own. The shell plugin is not granted execute.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:event:default",
+    "allow-host-info",
+    "allow-list-dir",
+    "allow-read-text-file",
+    "allow-file-meta",
+    "allow-write-text-file",
+    "allow-run-command",
+    "allow-stream-command",
+    "allow-write-stream-stdin",
+    "allow-kill-stream-command",
+    "allow-watch-path-native",
+    "allow-unwatch-path-native",
+    "allow-save-project-blob",
+    "allow-load-project-blob",
+    "allow-xai-key-status",
+    "allow-xai-fetch",
+    "allow-xai-cancel"
+  ]
+}

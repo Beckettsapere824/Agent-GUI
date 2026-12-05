@@ -1,12 +1,17 @@
+mod allowlist;
+mod crash;
+mod xai;
+
 use serde::Serialize;
 use std::collections::HashMap;
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
-use std::sync::{Mutex, OnceLock};
-use std::time::Instant;
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+use std::time::{Duration, Instant};
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use tauri::{AppHandle, Emitter};
 
@@ -76,6 +81,33 @@ struct LiveProc {
 fn child_map() -> &'static Mutex<HashMap<String, LiveProc>> {
     static MAP: OnceLock<Mutex<HashMap<String, LiveProc>>> = OnceLock::new();
     MAP.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn lock_children() -> MutexGuard<'static, HashMap<String, LiveProc>> {
+    child_map().lock().unwrap_or_else(|poison| poison.into_inner())
+}
+
+fn cancel_map() -> &'static Mutex<HashMap<String, Arc<AtomicBool>>> {
+    static MAP: OnceLock<Mutex<HashMap<String, Arc<AtomicBool>>>> = OnceLock::new();
+    MAP.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn kill_all_children() {
+    let mut map = lock_children();
+    let mut children = Vec::new();
+    for (_, mut proc) in map.drain() {
+        drop(proc.stdin.take());
+        children.push(proc.child);
+    }
+    crash::kill_children(children);
+}
+
+fn install_crash_hook() {
+    let default = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        kill_all_children();
+        default(info);
+    }));
 }
 
 fn watcher_map() -> &'static Mutex<HashMap<String, RecommendedWatcher>> {
@@ -175,13 +207,19 @@ fn write_text_file(path: String, content: String) -> Result<(), String> {
     if let Some(parent) = p.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    let mut f = fs::File::create(&p).map_err(|e| format!("write {}: {}", p.display(), e))?;
-    f.write_all(content.as_bytes())
-        .map_err(|e| format!("write {}: {}", p.display(), e))
+    crash::write_atomic(&p, content.as_bytes()).map_err(|e| format!("write {}: {e}", p.display()))
 }
 
 #[tauri::command]
 fn run_command(cmd: String, cwd: Option<String>) -> Result<RunCommandResult, String> {
+    if let Err(reason) = allowlist::check_command(&cmd) {
+        return Ok(RunCommandResult {
+            code: 126,
+            stdout: String::new(),
+            stderr: format!("allowlist: {reason}\n"),
+            duration_ms: 0,
+        });
+    }
     let start = Instant::now();
     #[cfg(target_os = "windows")]
     let output = {
@@ -205,8 +243,8 @@ fn run_command(cmd: String, cwd: Option<String>) -> Result<RunCommandResult, Str
     let output = output.map_err(|e| e.to_string())?;
     Ok(RunCommandResult {
         code: output.status.code().unwrap_or(-1),
-        stdout: String::from_utf8_lossy(&output.stdout).to_string(),
-        stderr: String::from_utf8_lossy(&output.stderr).to_string(),
+        stdout: allowlist::cap_blob(&String::from_utf8_lossy(&output.stdout)),
+        stderr: allowlist::cap_blob(&String::from_utf8_lossy(&output.stderr)),
         duration_ms: start.elapsed().as_millis(),
     })
 }
@@ -218,6 +256,25 @@ fn stream_command(
     cmd: String,
     cwd: Option<String>,
 ) -> Result<(), String> {
+    if let Err(reason) = allowlist::check_command(&cmd) {
+        let _ = app.emit(
+            "agent-os://stdio-line",
+            StdioLineEvent {
+                session_id: session_id.clone(),
+                stream: "stderr".into(),
+                line: format!("allowlist: {reason}"),
+            },
+        );
+        let _ = app.emit(
+            "agent-os://stdio-end",
+            StdioEndEvent {
+                session_id,
+                code: 126,
+                duration_ms: 0,
+            },
+        );
+        return Ok(());
+    }
     let session_id_thread = session_id.clone();
     std::thread::spawn(move || {
         let start = Instant::now();
@@ -285,7 +342,7 @@ fn stream_command(
                         StdioLineEvent {
                             session_id: sid.clone(),
                             stream: "stdout".into(),
-                            line,
+                            line: allowlist::cap_line(&line),
                         },
                     );
                 }
@@ -302,7 +359,7 @@ fn stream_command(
                         StdioLineEvent {
                             session_id: sid.clone(),
                             stream: "stderr".into(),
-                            line,
+                            line: allowlist::cap_line(&line),
                         },
                     );
                 }
@@ -310,7 +367,7 @@ fn stream_command(
         }
 
         {
-            let mut map = child_map().lock().unwrap();
+            let mut map = lock_children();
             map.insert(
                 session_id_thread.clone(),
                 LiveProc {
@@ -322,7 +379,7 @@ fn stream_command(
 
         loop {
             std::thread::sleep(std::time::Duration::from_millis(50));
-            let mut map = child_map().lock().unwrap();
+            let mut map = lock_children();
             let done = match map.get_mut(&session_id_thread) {
                 Some(proc) => match proc.child.try_wait() {
                     Ok(Some(status)) => Some(status.code().unwrap_or(-1)),
@@ -351,7 +408,7 @@ fn stream_command(
 
 #[tauri::command]
 fn write_stream_stdin(session_id: String, line: String) -> Result<(), String> {
-    let mut map = child_map().lock().map_err(|e| e.to_string())?;
+    let mut map = lock_children();
     let proc = map
         .get_mut(&session_id)
         .ok_or_else(|| "no stdio process for this session".to_string())?;
@@ -366,7 +423,7 @@ fn write_stream_stdin(session_id: String, line: String) -> Result<(), String> {
 
 #[tauri::command]
 fn kill_stream_command(session_id: String) -> Result<(), String> {
-    let mut map = child_map().lock().map_err(|e| e.to_string())?;
+    let mut map = lock_children();
     if let Some(mut proc) = map.remove(&session_id) {
         drop(proc.stdin.take());
         let _ = proc.child.kill();
@@ -376,9 +433,34 @@ fn kill_stream_command(session_id: String) -> Result<(), String> {
 }
 
 /// OS-level path watch via `notify`. Emits `agent-os://fs-event`.
+///
+/// A file is watched through its parent, non-recursively, and events for
+/// other names are dropped. A directory is not walked recursively: a tail of
+/// a project root must not subscribe to every nested write. The webview falls
+/// back to polling when this returns an error or emits `error:…`.
 #[tauri::command]
 fn watch_path_native(app: AppHandle, path: String, watch_id: String) -> Result<(), String> {
+    if path.trim().is_empty() {
+        return Err("empty watch path".into());
+    }
     let path_buf = resolve_path(&path);
+    let filter_name = if path_buf.is_dir() {
+        None
+    } else {
+        path_buf.file_name().map(|s| s.to_os_string())
+    };
+    let watch_target = if path_buf.is_dir() {
+        path_buf.clone()
+    } else {
+        path_buf
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| path_buf.clone())
+    };
+    if !watch_target.exists() {
+        return Err(format!("watch {}: path is not there", watch_target.display()));
+    }
     let wid = watch_id.clone();
     let (tx, rx) = mpsc::channel();
 
@@ -390,21 +472,17 @@ fn watch_path_native(app: AppHandle, path: String, watch_id: String) -> Result<(
     )
     .map_err(|e| e.to_string())?;
 
-    let mode = if path_buf.is_dir() {
-        RecursiveMode::Recursive
-    } else {
-        RecursiveMode::NonRecursive
-    };
     watcher
-        .watch(&path_buf, mode)
-        .map_err(|e| format!("watch {}: {}", path_buf.display(), e))?;
+        .watch(&watch_target, RecursiveMode::NonRecursive)
+        .map_err(|e| format!("watch {}: {}", watch_target.display(), e))?;
 
     {
-        let mut map = watcher_map().lock().map_err(|e| e.to_string())?;
+        let mut map = watcher_map().lock().unwrap_or_else(|p| p.into_inner());
         map.insert(watch_id.clone(), watcher);
     }
 
     std::thread::spawn(move || {
+        let mut last: Option<(String, String, Instant)> = None;
         while let Ok(res) = rx.recv() {
             match res {
                 Ok(event) => {
@@ -415,11 +493,27 @@ fn watch_path_native(app: AppHandle, path: String, watch_id: String) -> Result<(
                         _ => "unknown",
                     };
                     for p in event.paths {
+                        if let Some(name) = &filter_name {
+                            if p.file_name() != Some(name.as_os_str()) {
+                                continue;
+                            }
+                        }
+                        let path_text = p.display().to_string();
+                        let now = Instant::now();
+                        if let Some((prev_path, prev_kind, prev_at)) = &last {
+                            if prev_path == &path_text
+                                && prev_kind == kind
+                                && now.duration_since(*prev_at) < Duration::from_millis(75)
+                            {
+                                continue;
+                            }
+                        }
+                        last = Some((path_text.clone(), kind.to_string(), now));
                         let _ = app.emit(
                             "agent-os://fs-event",
                             FsNativeEvent {
                                 watch_id: wid.clone(),
-                                path: p.display().to_string(),
+                                path: path_text,
                                 kind: kind.into(),
                             },
                         );
@@ -431,7 +525,7 @@ fn watch_path_native(app: AppHandle, path: String, watch_id: String) -> Result<(
                         FsNativeEvent {
                             watch_id: wid.clone(),
                             path: String::new(),
-                            kind: format!("error:{}", e),
+                            kind: format!("error:{e}"),
                         },
                     );
                 }
@@ -443,7 +537,7 @@ fn watch_path_native(app: AppHandle, path: String, watch_id: String) -> Result<(
 
 #[tauri::command]
 fn unwatch_path_native(watch_id: String) -> Result<(), String> {
-    let mut map = watcher_map().lock().map_err(|e| e.to_string())?;
+    let mut map = watcher_map().lock().unwrap_or_else(|p| p.into_inner());
     map.remove(&watch_id);
     Ok(())
 }
@@ -466,7 +560,7 @@ fn save_project_blob(key: String, json: String) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    fs::write(&path, json).map_err(|e| e.to_string())
+    crash::write_atomic(&path, json.as_bytes())
 }
 
 #[tauri::command]
@@ -480,8 +574,76 @@ fn load_project_blob(key: String) -> Result<Option<String>, String> {
         .map_err(|e| e.to_string())
 }
 
+fn host_key_parts() -> (Option<String>, Option<String>) {
+    let env = std::env::var("XAI_API_KEY").ok();
+    let file = xai::key_file_path(
+        std::env::var_os("HOME")
+            .or_else(|| std::env::var_os("USERPROFILE"))
+            .map(PathBuf::from),
+    )
+    .and_then(|path| xai::read_key_file(&path));
+    (env, file)
+}
+
+#[tauri::command]
+fn xai_key_status() -> String {
+    let (env, file) = host_key_parts();
+    xai::key_status(env.as_deref(), file.as_deref()).to_string()
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct XaiChunkEvent {
+    request_id: String,
+    chunk: String,
+}
+
+#[tauri::command]
+async fn xai_fetch(
+    app: AppHandle,
+    request_id: String,
+    path: String,
+    key: String,
+    body: Option<String>,
+) -> Result<xai::XaiFetchResult, String> {
+    let (env, file) = host_key_parts();
+    let prepared = xai::prepare_call(&path, &key, env.as_deref(), file.as_deref(), body.as_deref())?;
+    let flag = Arc::new(AtomicBool::new(false));
+    {
+        let mut map = cancel_map().lock().unwrap_or_else(|p| p.into_inner());
+        map.insert(request_id.clone(), flag.clone());
+    }
+    let rid = request_id.clone();
+    let app_emit = app.clone();
+    let result = xai::execute(prepared, body, flag, move |chunk| {
+        let _ = app_emit.emit(
+            "agent-os://xai-chunk",
+            XaiChunkEvent {
+                request_id: rid.clone(),
+                chunk: chunk.to_string(),
+            },
+        );
+    })
+    .await;
+    {
+        let mut map = cancel_map().lock().unwrap_or_else(|p| p.into_inner());
+        map.remove(&request_id);
+    }
+    result
+}
+
+#[tauri::command]
+fn xai_cancel(request_id: String) -> Result<(), String> {
+    let map = cancel_map().lock().unwrap_or_else(|p| p.into_inner());
+    if let Some(flag) = map.get(&request_id) {
+        flag.store(true, Ordering::Relaxed);
+    }
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    install_crash_hook();
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
         .invoke_handler(tauri::generate_handler![
@@ -498,7 +660,15 @@ pub fn run() {
             unwatch_path_native,
             save_project_blob,
             load_project_blob,
+            xai_key_status,
+            xai_fetch,
+            xai_cancel,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|_app, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                kill_all_children();
+            }
+        });
 }
