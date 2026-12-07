@@ -192,6 +192,9 @@ export function insertDictation(
   target: HTMLElement | null = getDictationTarget()
 ): InsertionResult {
   if (!target) return { ok: false, reason: "no-target" };
+  if (target.matches("input") && (target as HTMLInputElement).type === "password") {
+    return { ok: false, reason: "unsupported-target" };
+  }
   if (isReadonlyTarget(target)) return { ok: false, reason: "readonly" };
   if (target.closest("[inert]")) return { ok: false, reason: "inert" };
 
