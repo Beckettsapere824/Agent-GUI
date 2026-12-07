@@ -50,11 +50,12 @@ fn lock_processes() -> std::sync::MutexGuard<'static, HashMap<String, LiveProces
     process_map().lock().unwrap_or_else(|poison| poison.into_inner())
 }
 
-fn take_stdin(session_id: &str) -> Option<ChildStdin> {
+fn close_stdin(session_id: &str) {
     let mut map = lock_processes();
-    let process = map.get_mut(session_id)?;
-    process.state.store(1, std::sync::atomic::Ordering::SeqCst);
-    process.stdin.lock().unwrap_or_else(|poison| poison.into_inner()).take()
+    if let Some(process) = map.get_mut(session_id) {
+        process.state.store(1, std::sync::atomic::Ordering::SeqCst);
+        process.stdin.lock().unwrap_or_else(|poison| poison.into_inner()).take();
+    }
 }
 
 pub fn kill_all_processes() {
@@ -289,10 +290,15 @@ pub fn start_process(
         drop(reader_tx);
 
         let mut total = 0usize;
-        let end = loop {
-            if state.load(std::sync::atomic::Ordering::SeqCst) & 1 != 0 {
+        let mut end: Option<i32> = None;
+        let mut drain_deadline: Option<Instant> = None;
+        let mut stopped = false;
+        let mut output_closed = false;
+        loop {
+            if !stopped && state.load(std::sync::atomic::Ordering::SeqCst) & 1 != 0 {
+                stopped = true;
                 state.store(2, std::sync::atomic::Ordering::SeqCst);
-                take_stdin(&session_id);
+                close_stdin(&session_id);
                 kill_group(pid);
             }
             match reader_rx.recv_timeout(std::time::Duration::from_millis(20)) {
@@ -311,38 +317,44 @@ pub fn start_process(
                     }
                 }
                 Err(mpsc::RecvTimeoutError::Timeout) => {
-                    let mut map = lock_processes();
-                    let exited = match map.get_mut(&session_id) {
-                        Some(process) => match process.child.try_wait() {
-                            Ok(Some(status)) => Some(status.code().unwrap_or(-1)),
-                            Ok(None) => None,
-                            Err(_) => Some(-1),
-                        },
-                        None => None,
-                    };
-                    if let Some(code) = exited {
-                        map.remove(&session_id);
-                        break code;
+                    if end.is_none() {
+                        let mut map = lock_processes();
+                        let exited = match map.get_mut(&session_id) {
+                            Some(process) => match process.child.try_wait() {
+                                Ok(Some(status)) => Some(status.code().unwrap_or(-1)),
+                                Ok(None) => None,
+                                Err(_) => Some(-1),
+                            },
+                            None => Some(-1),
+                        };
+                        if let Some(code) = exited {
+                            map.remove(&session_id);
+                            end = Some(code);
+                            drain_deadline = Some(Instant::now() + std::time::Duration::from_secs(2));
+                        }
+                    }
+                    if drain_deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+                        kill_group(pid);
+                        break;
                     }
                 }
-                Err(mpsc::RecvTimeoutError::Disconnected) => break -1,
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    output_closed = true;
+                    break;
+                }
             }
-        };
+        }
         for reader in readers {
             let _ = reader.join();
         }
-        while let Ok((stream, line)) = reader_rx.try_recv() {
-            if total < MAX_LINES {
-                total += 1;
-                let line = match line {
-                    OutputLine::Text(line) => line,
-                    OutputLine::Overlong => "[overlong line omitted]".to_string(),
-                };
-                let _ = app.emit("agent-os://process-line", ProcessLineEvent {
-                    session_id: session_id.clone(),
-                    stream,
-                    line,
+        if output_closed {
+            let mut map = lock_processes();
+            if let Some(process) = map.get_mut(&session_id) {
+                end = Some(match process.child.try_wait() {
+                    Ok(Some(status)) => status.code().unwrap_or(-1),
+                    _ => -1,
                 });
+                map.remove(&session_id);
             }
         }
         if total >= MAX_LINES {
@@ -354,7 +366,7 @@ pub fn start_process(
         }
         let _ = app.emit("agent-os://process-end", ProcessEndEvent {
             session_id,
-            code: end,
+            code: end.unwrap_or(-1),
             duration_ms: start.elapsed().as_millis(),
         });
     });
@@ -363,11 +375,17 @@ pub fn start_process(
 
 #[tauri::command]
 pub fn write_process_stdin(session_id: String, text: String) -> Result<(), String> {
-    let stdin = take_stdin(&session_id).ok_or_else(|| "no process for this session".to_string())?;
-    let mut stdin = stdin;
-    stdin.write_all(text.as_bytes()).map_err(|error| format!("stdin write: {error}"))?;
-    stdin.flush().map_err(|error| format!("stdin flush: {error}"))?;
-    Ok(())
+    if text.contains('\n') || text.contains('\r') {
+        return Err("write one JSON-RPC line at a time".into());
+    }
+    let mut map = lock_processes();
+    let process = map
+        .get_mut(&session_id)
+        .ok_or_else(|| format!("no process for session {session_id}"))?;
+    let stdin = process.stdin.lock().unwrap_or_else(|poison| poison.into_inner());
+    let stdin = stdin.as_mut().ok_or_else(|| "process stdin is closed".to_string())?;
+    writeln!(stdin, "{text}\n").map_err(|error| format!("stdin write: {error}"))?;
+    stdin.flush().map_err(|error| format!("stdin flush: {error}"))
 }
 
 #[tauri::command]
