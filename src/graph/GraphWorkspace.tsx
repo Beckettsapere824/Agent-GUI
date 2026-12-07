@@ -26,6 +26,9 @@ import { eventTouchesNode } from "../runtime/stepDetail";
 import { domainToFlow, useGraphStore } from "../store/graphStore";
 import { GraphToolbar } from "./GraphToolbar";
 import { NodeInspector } from "./NodeInspector";
+import { OwnershipPanel } from "./OwnershipPanel";
+import { useOwnershipStore } from "../store/ownershipStore";
+import { applyHandoffToGraph, ownershipCardFields } from "../agent/handoffModel";
 
 const nodeTypes = {
   agent: AgentNode,
@@ -59,6 +62,32 @@ export function GraphWorkspace() {
   const running = useActivityStore((s) => s.running);
   const filterSessionId = useActivityStore((s) => s.filterSessionId);
   const activityEvents = useActivityStore((s) => s.events);
+  const ownership = useOwnershipStore((s) => s.ownership);
+  const replaceGraph = useGraphStore((s) => s.replaceGraph);
+
+  const getNodeLabel = useCallback((nodeId: string) => {
+    const node = useGraphStore.getState().graph.nodes.find((item) => item.id === nodeId);
+    return node?.data.label || nodeId;
+  }, []);
+
+  useEffect(() => {
+    if (!ownership.ownerNodeId) return;
+    const fromNodeId = ownership.history.at(-1)?.fromNodeId;
+    if (!fromNodeId) return;
+    const current = useGraphStore.getState().graph;
+    const next = applyHandoffToGraph(current, {
+      fromNodeId,
+      toNodeId: ownership.history.at(-1)?.toNodeId ?? ownership.ownerNodeId,
+      fromLabel: getNodeLabel(fromNodeId),
+      toLabel: getNodeLabel(ownership.ownerNodeId),
+      summary: ownership.history.at(-1)?.summary ?? "Ownership updated.",
+      status: "accepted",
+      sessionId: "",
+      ownerNodeId: ownership.ownerNodeId,
+      ...ownershipCardFields(ownership),
+    });
+    if (next !== current) replaceGraph(next);
+  }, [ownership, getNodeLabel, replaceGraph]);
 
   const sessionNodeIds = useMemo(() => {
     if (!filterSessionId) return null as Set<string> | null;
@@ -251,8 +280,13 @@ export function GraphWorkspace() {
           )}
         </ReactFlow>
       </div>
-      <div className="w-[280px] shrink-0 border-l border-border bg-[#0f1115]">
-        <NodeInspector />
+      <div className="flex h-full w-[320px] shrink-0 flex-col border-l border-border bg-[#0f1115]">
+        <div className="min-h-0 flex-1">
+          <NodeInspector />
+        </div>
+        <div className="max-h-[48%] shrink-0 overflow-y-auto border-t border-border p-2">
+          <OwnershipPanel getNodeLabel={getNodeLabel} showActions className="shadow-none" />
+        </div>
       </div>
     </div>
   );

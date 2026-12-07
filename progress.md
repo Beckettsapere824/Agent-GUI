@@ -4,21 +4,32 @@
 
 ## Current
 
-- **Active feature:** none in progress. CP23, GROK1, and K1–K4 are done.
-- **State:** The desktop shell calls api.x.ai from Rust when a key is present, and does not use the Vite proxy. The process allowlist blocks shell metacharacters before spawn. Native watch falls back to poll. Demo, scripted loop, and handoff still start with no key and no network call. This is not a production agent and not an official xAI integration. Installers are unsigned.
-- **Next exact:** Do not start MCP, a multi-provider SDK, or Grok Build hooks. Do not push a version tag until `npm run tauri:build` has succeeded for the owner. Signing, auto-update, and crash telemetry are still open. See docs/RELEASE.md.
-- **Blockers:** None.
+- **Active implementation feature:** R1 Cursor ACP attach (`in_progress`). R2 MCP stdio, R3 voice, and R4 N-agent ownership are `todo`. R5 release preparation is `in_progress` alongside the implementation work. R6 post-tag verification and R7 identifier migration are `todo`. R0 is `done`.
+- **Published baseline:** `v0.1.0-pre.1` at `ccea00f` has Linux deb, rpm, and AppImage. Its macOS and Windows workflow runs failed.
+- **Release target:** `v0.2.0-pre.1`, Linux-first. A tag run creates a draft prerelease; a maintainer publishes it after verification. Builds are unsigned by default, with optional minisign/GPG signatures documented in `docs/SIGNING.md`.
+- **Naming/compatibility:** Agent-GUI is the product name. `com.agentos.desktop`, `~/.agent-os`, `agent-os`/`agent_os_lib`, and the `agent-os` executable remain through R6. R7 owns the migration.
+- **Next exact:** Continue R1 by attaching a Cursor ACP session, driving a prompt and approval, and recording automated plus desktop smoke evidence. Then take R2, R3, and R4 in order while keeping R5 release preparation aligned.
+- **Parent follow-up:** Reconcile the pre-existing `package-lock.json` version change with the new `package.json` version before release. R0 did not edit the lockfile.
+- **Blockers:** No R0 documentation blocker. R1 acceptance evidence and the R5 Linux build/smoke run are still required.
 
 ---
 
 ## Recent
 
-### 2026-12-05
+### 2026-12-07 — R0 documentation and release planning
 
-- CP23: packaged xAI command, process allowlist, native-watch fallback, atomic writes, release docs. No tag pushed.
+- Updated README, ROADMAP, CHANGELOG, AGENT, MEMORY, handoff, run log, RELEASE, EXIT_CRITERIA, and new SIGNING docs.
+- Added R0–R7 feature rows with dependencies and acceptance/evidence.
+- Set package, Tauri, and Cargo versions to `0.2.0-pre.1`; Tauri product/window title is Agent-GUI. Identifier and Rust crate names are retained.
+- Release workflow: required Linux gate, experimental macOS/Windows, tag drafts, `-` prerelease detection, optional minisign/GPG signatures, checksums, and Linux asset verification.
+- CI: `npm ci` plus clean-lockfile check, web tests/build, Cargo tests with lockfile check, and both harness audits.
+- `./audit-harness.sh` and `./tools/assert_no_stub.sh` passed. No commit, npm install, source change, or lockfile edit.
+
+### 2026-12-05 — CP23 desktop cut
+
+- Packaged xAI command, process allowlist, native-watch fallback, atomic writes, release docs. The release workflow existed but no tag was pushed in that cut.
 - README, GitHub-facing docs, CI typecheck. Grok profile + `grok` transport.
-- Kernel slice: semantic tools, approval-gated loop (including Grok tool calls), harness file round-trip for feature_list.json and progress.md.
-- K4: inspectable steps, two-agent handoff, session-handoff.md / runs.md restore, stdio stdin write-back. agent-harness was not modified. CP23 left todo.
+- K1–K4: semantic tools, approval-gated loop, harness file round-trip, inspectable steps, two-agent handoff, stdio stdin.
 
 ### 2026-11-21
 

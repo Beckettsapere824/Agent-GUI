@@ -15,12 +15,19 @@
     "allow-stream-command",
     "allow-write-stream-stdin",
     "allow-kill-stream-command",
+    "allow-probe-executable",
+    "allow-start-process",
+    "allow-write-process-stdin",
+    "allow-stop-process",
     "allow-watch-path-native",
     "allow-unwatch-path-native",
     "allow-save-project-blob",
     "allow-load-project-blob",
     "allow-xai-key-status",
     "allow-xai-fetch",
-    "allow-xai-cancel"
+    "allow-xai-cancel",
+    "allow-mcp-probe",
+    "allow-mcp-list-tools",
+    "allow-mcp-call-tool"
   ]
 }

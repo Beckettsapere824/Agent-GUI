@@ -4,7 +4,7 @@ import type { NormalizedEvent } from "../runtime/transcript";
 
 export type SessionStatus = "idle" | "starting" | "running" | "stopped" | "error";
 
-export type SessionTransport = "demo" | "file-tail" | "stdio" | "scripted" | "grok" | "handoff" | "none";
+export type SessionTransport = "demo" | "file-tail" | "stdio" | "scripted" | "grok" | "handoff" | "cursor" | "none";
 
 export interface AgentSessionInfo {
   id: string;
@@ -44,6 +44,18 @@ export interface GrokAttachOptions {
   label?: string;
 }
 
+export interface CursorAttachOptions {
+  /** Executable name or absolute path. The desktop host always adds `acp`. */
+  executable?: string;
+  cwd?: string;
+  prompt: string;
+  /** Existing ACP session id to resume. */
+  resume?: string;
+  nodeId?: string;
+  authMethodId?: string;
+  label?: string;
+}
+
 export interface AgentRuntime {
   listSessions(): AgentSessionInfo[];
   attachDemo(label?: string): AgentSessionHandle;
@@ -70,5 +82,7 @@ export interface AgentRuntime {
    * wait for approval. Not an official xAI integration.
    */
   attachGrok(opts: GrokAttachOptions): Promise<AgentSessionHandle>;
+  /** Cursor's `agent acp` process, bridged through the desktop argv host. */
+  attachCursor(opts: CursorAttachOptions): Promise<AgentSessionHandle>;
   detach(id: string): void;
 }

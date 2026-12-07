@@ -2,11 +2,16 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
   DirEntry,
+  ExecutableProbe,
   FileMeta,
   FsWatchEvent,
   HostInfo,
+  McpProbeResult,
+  McpServerConfig,
+  McpToolInfo,
   Platform,
   RunCommandResult,
+  StartProcessOptions,
   StdioEnd,
   StdioLine,
   XaiHostResult,
@@ -88,6 +93,63 @@ export const tauriPlatform: Platform = {
 
   async killStream(sessionId: string): Promise<void> {
     await invoke("kill_stream_command", { sessionId });
+  },
+
+  async probeExecutable(executable: string): Promise<ExecutableProbe> {
+    return invoke<ExecutableProbe>("probe_executable", { executable });
+  },
+
+  async startProcess(
+    options: StartProcessOptions,
+    onLine: (event: StdioLine) => void,
+    onEnd: (event: StdioEnd) => void
+  ): Promise<() => void> {
+    const unsubs: UnlistenFn[] = [];
+    unsubs.push(
+      await listen<StdioLine>("agent-os://process-line", (event) => {
+        if (event.payload?.sessionId === options.sessionId) onLine(event.payload);
+      })
+    );
+    unsubs.push(
+      await listen<StdioEnd>("agent-os://process-end", (event) => {
+        if (event.payload?.sessionId === options.sessionId) onEnd(event.payload);
+      })
+    );
+    await invoke("start_process", {
+      sessionId: options.sessionId,
+      executable: options.executable,
+      args: options.args,
+      cwd: options.cwd ?? null,
+    });
+    return () => {
+      for (const unsubscribe of unsubs) void unsubscribe();
+      void invoke("stop_process", { sessionId: options.sessionId }).catch(() => undefined);
+    };
+  },
+
+  async writeProcessStdin(sessionId: string, text: string): Promise<void> {
+    await invoke("write_process_stdin", { sessionId, text });
+  },
+
+  async stopProcess(sessionId: string): Promise<void> {
+    await invoke("stop_process", { sessionId });
+  },
+
+  async mcpProbe(server: McpServerConfig): Promise<McpProbeResult> {
+    return invoke<McpProbeResult>("mcp_probe", { command: server.command, args: server.args });
+  },
+
+  async mcpListTools(server: McpServerConfig): Promise<McpToolInfo[]> {
+    return invoke<McpToolInfo[]>("mcp_list_tools", { command: server.command, args: server.args });
+  },
+
+  async mcpCallTool(server: McpServerConfig, name: string, arguments_: Record<string, unknown>): Promise<unknown> {
+    return invoke<unknown>("mcp_call_tool", {
+      command: server.command,
+      args: server.args,
+      name,
+      arguments: arguments_,
+    });
   },
 
   async writeStreamStdin(sessionId: string, line: string): Promise<{ written: boolean; note: string }> {
