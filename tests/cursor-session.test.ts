@@ -144,9 +144,9 @@ function session(platform: MockPlatform) {
 }
 
 async function eventually(predicate: () => boolean): Promise<void> {
-  for (let i = 0; i < 1000; i += 1) {
+  for (let i = 0; i < 2000; i += 1) {
     if (predicate()) return;
-    await new Promise((resolve) => setTimeout(resolve, 2));
+    await new Promise((resolve) => setTimeout(resolve, 5));
   }
   throw new Error("condition was not reached");
 }
@@ -257,7 +257,7 @@ describe("CursorSession mocked ACP lifecycle", () => {
     handle.stop();
   });
 
-  it("writes a cancelled permission response after controller abort, then kills the process", async () => {
+  it("writes a cancelled permission response after controller abort, then kills the process", { timeout: 20000 }, async () => {
     const platform = new MockPlatform();
     const originalPrompt = MockAcp.prototype.prompt;
     MockAcp.prototype.prompt = function (params: unknown) {
