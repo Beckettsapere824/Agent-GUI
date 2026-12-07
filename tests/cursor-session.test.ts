@@ -144,9 +144,9 @@ function session(platform: MockPlatform) {
 }
 
 async function eventually(predicate: () => boolean): Promise<void> {
-  for (let i = 0; i < 100; i += 1) {
+  for (let i = 0; i < 1000; i += 1) {
     if (predicate()) return;
-    await new Promise((resolve) => setTimeout(resolve, 1));
+    await new Promise((resolve) => setTimeout(resolve, 2));
   }
   throw new Error("condition was not reached");
 }
