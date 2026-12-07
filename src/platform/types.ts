@@ -115,7 +115,7 @@ export interface Platform {
   stopProcess?(sessionId: string): Promise<void>;
   mcpProbe?(server: McpServerConfig): Promise<McpProbeResult>;
   mcpListTools?(server: McpServerConfig): Promise<McpToolInfo[]>;
-  mcpCallTool?(server: McpServerConfig, name: string, arguments: Record<string, unknown>): Promise<unknown>;
+  mcpCallTool?(server: McpServerConfig, name: string, toolArguments: Record<string, unknown>): Promise<unknown>;
   saveProjectBlob(key: string, json: string): Promise<void>;
   loadProjectBlob(key: string): Promise<string | null>;
   watchPath(path: string, onEvent: (ev: FsWatchEvent) => void, intervalMs?: number): () => void;

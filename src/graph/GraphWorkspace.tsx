@@ -72,15 +72,16 @@ export function GraphWorkspace() {
 
   useEffect(() => {
     if (!ownership.ownerNodeId) return;
-    const fromNodeId = ownership.history.at(-1)?.fromNodeId;
+    const latest = ownership.history[ownership.history.length - 1];
+    const fromNodeId = latest?.fromNodeId;
     if (!fromNodeId) return;
     const current = useGraphStore.getState().graph;
     const next = applyHandoffToGraph(current, {
       fromNodeId,
-      toNodeId: ownership.history.at(-1)?.toNodeId ?? ownership.ownerNodeId,
+      toNodeId: latest?.toNodeId ?? ownership.ownerNodeId,
       fromLabel: getNodeLabel(fromNodeId),
       toLabel: getNodeLabel(ownership.ownerNodeId),
-      summary: ownership.history.at(-1)?.summary ?? "Ownership updated.",
+      summary: latest?.summary ?? "Ownership updated.",
       status: "accepted",
       sessionId: "",
       ownerNodeId: ownership.ownerNodeId,

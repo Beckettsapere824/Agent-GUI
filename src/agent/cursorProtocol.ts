@@ -128,7 +128,7 @@ export function mapSessionUpdate(
     default:
       return {
         kind: "think",
-        label: update.sessionUpdate.replaceAll("_", " "),
+        label: update.sessionUpdate.replace(/_/g, " "),
         detail: notification.sessionId,
         nodeId: options.nodeId,
         step: {

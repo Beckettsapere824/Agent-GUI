@@ -4,6 +4,7 @@ import {
   PROTOCOL_VERSION,
   type Client,
   type InitializeResponse,
+  type RequestPermissionResponse,
   type Stream,
 } from "@agentclientprotocol/sdk";
 import { requestApproval } from "./approval";
@@ -39,25 +40,25 @@ interface CursorRuntime {
   connection: CursorConnection | null;
   options: StartProcessOptions;
   permissions: Set<string>;
-  pendingPermissions: Set<Promise<void>>;
+  pendingPermissions: Set<Promise<unknown>>;
   sessionId: string;
   unsubscribe: (() => void) | null;
 }
 
 type CursorConnection = ReturnType<CursorConnectionFactory>;
 
-class AcpProcessStream implements Stream {
-  private output = new WritableStream<Uint8Array>({
+class AcpProcessStream {
+  readonly output = new WritableStream<Uint8Array>({
     write: (chunk) => this.writeChunk(chunk),
   });
-  private input: ReadableStream<Uint8Array>;
+  readonly input: ReadableStream<Uint8Array>;
   private inputController!: ReadableStreamDefaultController<Uint8Array>;
   private buffer = "";
   private ended = false;
   private writeChain: Promise<void> = Promise.resolve();
   private readonly writeLine: (text: string) => Promise<void>;
 
-  constructor(runtime: CursorRuntime, writeLine: (text: string) => Promise<void>) {
+  constructor(writeLine: (text: string) => Promise<void>) {
     this.writeLine = writeLine;
     this.input = new ReadableStream<Uint8Array>({
       start: (controller) => {
@@ -189,7 +190,7 @@ export class CursorSession implements AgentSessionHandle {
         cwd: this.options.cwd?.trim() || undefined,
       },
       permissions: new Set<string>(),
-      pendingPermissions: new Set<Promise<void>>(),
+      pendingPermissions: new Set<Promise<unknown>>(),
       sessionId: "",
       unsubscribe: null,
     };
@@ -241,10 +242,10 @@ export class CursorSession implements AgentSessionHandle {
       const ended = new Promise<void>((resolve) => {
         onEnd = () => resolve();
       });
-      stream = new AcpProcessStream(runtime, (text) => this.platform.writeProcessStdin!(this.id, text));
+      stream = new AcpProcessStream((text) => this.platform.writeProcessStdin!(this.id, text));
       const client: Client = {
         requestPermission: async (request) => {
-          const pending = (async () => {
+          const pending: Promise<RequestPermissionResponse> = (async () => {
             const approval = permissionApproval(request, this.id, { nodeId: this.options.nodeId });
             if (!runtime.permissions.has(request.toolCall.toolCallId)) {
               runtime.permissions.add(request.toolCall.toolCallId);
@@ -271,7 +272,7 @@ export class CursorSession implements AgentSessionHandle {
           this.emit(runtime, runId, onEvents, event ? [event] : []);
         },
       };
-      runtime.connection = this.connectionFactory(client, stream);
+      runtime.connection = this.connectionFactory(client, ndJsonStream(stream.output, stream.input));
       runtime.connection.signal.addEventListener("abort", () => {
         runtime.cancelled = true;
       }, { once: true });
@@ -418,7 +419,7 @@ export class CursorSession implements AgentSessionHandle {
     }
   }
 
-  private async kill(runtime: CursorRuntime): Promise<void> {
+  private async kill(_runtime: CursorRuntime): Promise<void> {
     try {
       await this.platform.stopProcess!(this.id);
     } catch {

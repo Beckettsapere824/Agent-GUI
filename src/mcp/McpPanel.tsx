@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { getPlatform } from "../platform";
 import type { McpServerConfig, McpToolInfo } from "../platform/types";
-import { MCP_PRESETS, loadMcpServers, saveMcpServers } from "./config";
+import { loadMcpServers, saveMcpServers } from "./config";
 import { requestApproval } from "../agent/approval";
 import { useActivityStore } from "../store/activityStore";
 
