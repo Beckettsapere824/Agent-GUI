@@ -402,16 +402,6 @@ export class CursorSession implements AgentSessionHandle {
     return host.cwd || "/";
   }
 
-  private waitForAbort(runtime: CursorRuntime): Promise<void> {
-    return new Promise((resolve) => {
-      if (runtime.abort.signal.aborted) {
-        resolve();
-        return;
-      }
-      runtime.abort.signal.addEventListener("abort", () => resolve(), { once: true });
-    });
-  }
-
   private async cancel(runtime: CursorRuntime): Promise<void> {
     try {
       await runtime.connection?.cancel({ sessionId: runtime.sessionId });

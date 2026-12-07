@@ -151,8 +151,8 @@ async function eventually(predicate: () => boolean): Promise<void> {
   throw new Error("condition was not reached");
 }
 
-async function waitForPrompt(): Promise<MockAcp> {
-  await eventually(() => MockAcp.last?.calls.some((call) => call.method === "prompt"));
+async function waitForPrompt(previous?: MockAcp): Promise<MockAcp> {
+  await eventually(() => MockAcp.last !== previous && MockAcp.last?.calls.some((call) => call.method === "prompt"));
   return MockAcp.last;
 }
 
@@ -266,8 +266,9 @@ describe("CursorSession mocked ACP lifecycle", () => {
       return new Promise<PromptResponse>(() => undefined);
     };
     try {
+      const previousAcp = MockAcp.last;
       const { handle } = session(platform);
-      const acp = await waitForPrompt();
+      const acp = await waitForPrompt(previousAcp);
       let response: RequestPermissionResponse | null = null;
       const pending = acp.permission().then((value) => { response = value; });
       await eventually(() => useApprovalStore.getState().pending !== null);
