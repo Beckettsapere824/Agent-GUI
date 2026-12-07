@@ -389,15 +389,10 @@ export class CursorSession implements AgentSessionHandle {
   }
 
   private async finishStop(runtime: CursorRuntime): Promise<void> {
-    const pending = Promise.allSettled([...runtime.pendingPermissions]);
-    const timeout = new Promise<void>((resolve) => {
-      const timer = globalThis.setTimeout(resolve, 1000);
-      runtime.abort.signal.addEventListener("abort", () => {
-        globalThis.clearTimeout(timer);
-        resolve();
-      }, { once: true });
-    });
-    await Promise.race([pending, timeout]);
+    await Promise.race([
+      Promise.allSettled([...runtime.pendingPermissions]),
+      new Promise<void>((resolve) => globalThis.setTimeout(resolve, 1000)),
+    ]);
     if (runtime.sessionId) await this.cancel(runtime);
     await this.kill(runtime);
   }

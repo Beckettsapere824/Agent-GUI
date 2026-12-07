@@ -259,21 +259,31 @@ describe("CursorSession mocked ACP lifecycle", () => {
 
   it("writes a cancelled permission response after controller abort, then kills the process", async () => {
     const platform = new MockPlatform();
-    const { handle } = session(platform);
-    const acp = await waitForPrompt();
-    let response: RequestPermissionResponse | null = null;
-    const pending = acp.permission().then((value) => { response = value; });
-    await eventually(() => useApprovalStore.getState().pending !== null);
+    const originalPrompt = MockAcp.prototype.prompt;
+    MockAcp.prototype.prompt = function (params: unknown) {
+      this.calls.push({ method: "prompt", params });
+      this.onPrompt?.();
+      return new Promise<PromptResponse>(() => undefined);
+    };
+    try {
+      const { handle } = session(platform);
+      const acp = await waitForPrompt();
+      let response: RequestPermissionResponse | null = null;
+      const pending = acp.permission().then((value) => { response = value; });
+      await eventually(() => useApprovalStore.getState().pending !== null);
 
-    handle.stop();
-    await pending;
-    expect(response).toEqual({ outcome: { outcome: "cancelled" } });
-    await eventually(() => acp.calls.some((call) => call.method === "cancel"));
-    expect(acp.calls).toContainEqual({
-      method: "cancel",
-      params: { sessionId: "new-session" },
-    });
-    expect(platform.stops).toContain("gui-session");
+      handle.stop();
+      await pending;
+      expect(response).toEqual({ outcome: { outcome: "cancelled" } });
+      await eventually(() => acp.calls.some((call) => call.method === "cancel"));
+      expect(acp.calls).toContainEqual({
+        method: "cancel",
+        params: { sessionId: "new-session" },
+      });
+      expect(platform.stops).toContain("gui-session");
+    } finally {
+      MockAcp.prototype.prompt = originalPrompt;
+    }
   });
 
   it("loads an existing session when loadSession is advertised", async () => {
