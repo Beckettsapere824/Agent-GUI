@@ -54,7 +54,7 @@ The launch train is tracked as R0–R7 in [ROADMAP.md](./ROADMAP.md) and [featur
 | **R2** | To do | MCP stdio client with shared approval, inspect, and harness logging |
 | **R3** | To do | Voice-first control with keyboard fallback |
 | **R4** | To do | N-agent ownership, queues, and resume from harness files |
-| **R5** | In progress | Linux-first `v0.2.0-pre.1` build, smoke gate, and draft prerelease |
+| **R5** | To do | Linux-first `v0.2.0-pre.1` build, smoke gate, and draft prerelease |
 | **R6** | To do | Post-tag asset verification and clean-install launch evidence |
 | **R7** | To do | Compatibility-preserving bundle-identifier and storage migration |
 

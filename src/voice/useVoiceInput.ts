@@ -126,7 +126,8 @@ export function getDictationTarget(
 export function isDictationTarget(target: EventTarget | null): target is HTMLElement {
   if (!(target instanceof HTMLElement)) return false;
   if (target.matches("input, textarea")) {
-    return !target.hasAttribute("readonly") && !target.hasAttribute("disabled");
+    const input = target as HTMLInputElement;
+    return !target.hasAttribute("readonly") && !target.hasAttribute("disabled") && input.type !== "password";
   }
   if (!target.isContentEditable) return false;
   if (target.closest("[aria-disabled='true'],[inert],[contenteditable='false']")) return false;
@@ -135,7 +136,7 @@ export function isDictationTarget(target: EventTarget | null): target is HTMLEle
 
 function isReadonlyTarget(target: HTMLElement): boolean {
   if (target.matches("input, textarea")) {
-    return target.hasAttribute("readonly") || target.hasAttribute("disabled");
+    return target.hasAttribute("readonly") || target.hasAttribute("disabled") || (target as HTMLInputElement).type === "password";
   }
   if (target.closest("[aria-disabled='true'],[inert],[contenteditable='false']")) return true;
   return target.getAttribute("aria-readonly") === "true";

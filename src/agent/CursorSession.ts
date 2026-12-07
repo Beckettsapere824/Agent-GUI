@@ -238,10 +238,6 @@ export class CursorSession implements AgentSessionHandle {
       runtime.options.executable = probe.path;
       throwIfCancelled(runtime);
 
-      let onEnd!: (event: { code: number; durationMs: number }) => void;
-      const ended = new Promise<void>((resolve) => {
-        onEnd = () => resolve();
-      });
       stream = new AcpProcessStream((text) => this.platform.writeProcessStdin!(this.id, text));
       const client: Client = {
         requestPermission: async (request) => {
@@ -285,9 +281,8 @@ export class CursorSession implements AgentSessionHandle {
           return;
         }
         stream!.push(event.line);
-      }, (end) => {
+      }, () => {
         stream?.close();
-        onEnd(end);
       });
       runtime.unsubscribe = unsub;
       runtime.abort.signal.addEventListener("abort", () => {
@@ -363,7 +358,7 @@ export class CursorSession implements AgentSessionHandle {
         prompt: [{ type: "text", text: this.options.prompt.trim() }],
       });
       this.emit(runtime, runId, onEvents, [promptResponseEvent(response, { nodeId: this.options.nodeId })]);
-      await Promise.race([ended, this.waitForAbort(runtime)]);
+      await this.kill(runtime);
     } catch (error) {
       if (this.alive(runtime, runId)) {
         this.status = "error";

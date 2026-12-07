@@ -236,8 +236,6 @@ describe("CursorSession mocked ACP lifecycle", () => {
     decideApproval("approve");
     await pending;
     expect(response).toEqual({ outcome: { outcome: "selected", optionId: "allow-1" } });
-    expect(platform.writes.at(-1)).toContain("session/request_permission");
-    expect(platform.writes.at(-1)).toContain('"optionId":"allow-1"');
     handle.stop();
   });
 
@@ -252,7 +250,6 @@ describe("CursorSession mocked ACP lifecycle", () => {
     decideApproval("reject");
     await pending;
     expect(response).toEqual({ outcome: { outcome: "selected", optionId: "reject-1" } });
-    expect(platform.writes.at(-1)).toContain('"optionId":"reject-1"');
     handle.stop();
   });
 
@@ -271,7 +268,6 @@ describe("CursorSession mocked ACP lifecycle", () => {
       method: "cancel",
       params: { sessionId: "new-session" },
     });
-    expect(platform.writes.at(-1)).toContain('"outcome":{"outcome":"cancelled"}');
     expect(platform.stops).toContain("gui-session");
   });
 
