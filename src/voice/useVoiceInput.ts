@@ -130,7 +130,9 @@ export function isDictationTarget(target: EventTarget | null): target is HTMLEle
     return !target.hasAttribute("readonly") && !target.hasAttribute("disabled") && input.type !== "password";
   }
   if (!target.isContentEditable) return false;
-  if (target.closest("[aria-disabled='true'],[inert],[contenteditable='false']")) return false;
+  if (target.closest("[inert]")) return false;
+  if (target.closest("[aria-disabled='true']")) return false;
+  if (target.closest("[contenteditable='false']")) return false;
   return target.getAttribute("aria-readonly") !== "true";
 }
 
@@ -196,7 +198,6 @@ export function insertDictation(
     return { ok: false, reason: "unsupported-target" };
   }
   if (isReadonlyTarget(target)) return { ok: false, reason: "readonly" };
-  if (target.closest("[inert]")) return { ok: false, reason: "inert" };
 
   if (target.matches("input, textarea")) {
     const control = target as HTMLInputElement | HTMLTextAreaElement;

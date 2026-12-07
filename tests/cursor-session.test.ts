@@ -73,7 +73,11 @@ class MockAcp {
   static last: MockAcp;
   calls: Array<{ method: Method; params: unknown }> = [];
   client!: Client;
-  initialized: InitializeResponse = { protocolVersion: 1, agentCapabilities: {} };
+  initialized: InitializeResponse = {
+    protocolVersion: 1,
+    agentCapabilities: {},
+    authMethods: [{ id: "cursor_login", name: "Cursor Login", description: "Use local Cursor login" }],
+  };
   promptResponse: PromptResponse = { stopReason: "end_turn" };
   signal = new AbortController().signal;
   onPrompt?: () => void;

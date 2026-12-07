@@ -62,7 +62,7 @@ pub fn kill_all_processes() {
     let mut children = Vec::new();
     {
         let mut map = lock_processes();
-        for (_, mut process) in map.drain() {
+        for (_, process) in map.drain() {
             process.state.store(1, std::sync::atomic::Ordering::SeqCst);
             children.push((process.pid, process.child));
         }
@@ -238,10 +238,12 @@ pub fn start_process(
         .map_err(|error| format!("spawn {}: {error}", resolved.display()))?;
     let pid = child.id();
     let stdin = Arc::new(Mutex::new(child.stdin.take()));
+    let stdout = child.stdout.take();
+    let stderr = child.stderr.take();
     let state = Arc::new(std::sync::atomic::AtomicU8::new(0));
     {
         let mut map = lock_processes();
-        if let Some(previous) = map.remove(&session_id) {
+        if let Some(mut previous) = map.remove(&session_id) {
             previous.state.store(1, std::sync::atomic::Ordering::SeqCst);
             previous.stdin.lock().unwrap_or_else(|poison| poison.into_inner()).take();
             kill_group(previous.pid);
@@ -260,8 +262,6 @@ pub fn start_process(
     }
 
     let (reader_tx, reader_rx) = mpsc::channel::<(String, OutputLine)>();
-    let stdout = child.stdout.take();
-    let stderr = child.stderr.take();
     let start = Instant::now();
     std::thread::spawn(move || {
         let mut readers = Vec::new();
@@ -382,7 +382,7 @@ pub fn write_process_stdin(session_id: String, text: String) -> Result<(), Strin
     let process = map
         .get_mut(&session_id)
         .ok_or_else(|| format!("no process for session {session_id}"))?;
-    let stdin = process.stdin.lock().unwrap_or_else(|poison| poison.into_inner());
+    let mut stdin = process.stdin.lock().unwrap_or_else(|poison| poison.into_inner());
     let stdin = stdin.as_mut().ok_or_else(|| "process stdin is closed".to_string())?;
     writeln!(stdin, "{text}\n").map_err(|error| format!("stdin write: {error}"))?;
     stdin.flush().map_err(|error| format!("stdin flush: {error}"))

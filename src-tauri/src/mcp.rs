@@ -81,7 +81,7 @@ async fn probe(command: String, args: Vec<String>) -> Result<McpProbeResult, Str
         .await
         .map_err(|_| "MCP initialization timed out".to_string())?
         .map_err(|error| format!("MCP initialization failed: {error}"))?;
-    let info = client.peer_info().cloned();
+    let info = client.peer_info().map(|info| (*info).clone());
     let listed = timeout(REQUEST_TIMEOUT, client.list_tools(Default::default())).await;
     let list = match listed {
         Ok(Ok(list)) => Ok(list),
@@ -122,7 +122,7 @@ async fn list_tools(command: String, args: Vec<String>) -> Result<Vec<McpToolInf
         .await
         .map_err(|_| "MCP shutdown timed out".to_string())?
         .map_err(|error| format!("MCP shutdown failed: {error}"))?;
-    list?.tools.into_iter().map(tool_info).collect()
+    Ok(list?.tools.into_iter().map(tool_info).collect::<Vec<_>>())
 }
 
 fn tool_info(tool: rmcp::model::Tool) -> McpToolInfo {

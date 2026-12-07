@@ -307,13 +307,16 @@ export class CursorSession implements AgentSessionHandle {
         step: { input: "", output: JSON.stringify(initialized, null, 2), targetNodeId: this.options.nodeId },
       }]);
 
-      if (this.options.authMethodId) {
-        await runtime.connection!.authenticate({ methodId: this.options.authMethodId });
+      const authMethodId = this.options.authMethodId
+        ?? initialized.authMethods?.find((method) => method.id === "cursor_login")?.id
+        ?? initialized.authMethods?.[0]?.id;
+      if (authMethodId) {
+        await runtime.connection!.authenticate({ methodId: authMethodId });
         throwIfCancelled(runtime);
         this.emit(runtime, runId, onEvents, [{
           kind: "think",
           label: "Cursor authenticated",
-          detail: this.options.authMethodId,
+          detail: authMethodId,
           nodeId: this.options.nodeId,
         }]);
       }
