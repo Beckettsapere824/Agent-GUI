@@ -156,7 +156,11 @@ function settleAgent(
   const id = nodeId(rawNodeId);
   const from = nodeId(rawFrom ?? "");
   if (!id) return { ok: false, error: "An agent node id is required." };
-  if (rawFrom !== undefined && from === ownership.ownerNodeId && id !== ownership.ownerNodeId) {
+  if (action === "complete") {
+    if (id !== ownership.ownerNodeId) {
+      return { ok: false, error: `${id} does not own this handoff.` };
+    }
+  } else if (rawFrom !== undefined && from === ownership.ownerNodeId && id !== ownership.ownerNodeId) {
     return enqueueNode(ownership, id);
   }
   if (from && from !== id && from !== ownership.ownerNodeId) {

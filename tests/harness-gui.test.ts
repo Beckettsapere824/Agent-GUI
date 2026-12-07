@@ -121,6 +121,19 @@ describe("feature editing", () => {
     }
   });
 
+  it("allows todo and done additions while another feature is in_progress", () => {
+    const doc = list([{ id: "H001", title: "Base", status: "in_progress" }]);
+    const added = saveFeature(doc, draft({ status: "todo" }), undefined);
+    expect(added.ok).toBe(true);
+    if (!added.ok) return;
+    expect(added.doc.features.map((feature) => feature.status)).toEqual(["in_progress", "todo"]);
+
+    const completed = saveFeature(added.doc, draft({ id: "H005", status: "done", evidence: "verified" }), undefined);
+    expect(completed.ok).toBe(true);
+    if (!completed.ok) return;
+    expect(completed.doc.features.map((feature) => feature.status)).toEqual(["in_progress", "todo", "done"]);
+  });
+
   it("enforces one in_progress feature when adding, editing, or parsing", () => {
     const doc = list([{ id: "H001", title: "Base", status: "in_progress" }]);
     const conflict = saveFeature(doc, draft({ status: "in_progress" }), undefined);

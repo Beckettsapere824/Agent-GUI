@@ -45,14 +45,11 @@ export interface GrokAttachOptions {
 }
 
 export interface CursorAttachOptions {
-  /** Executable name or absolute path. The desktop host always adds `acp`. */
-  executable?: string;
-  cwd?: string;
   prompt: string;
-  /** Existing ACP session id to resume. */
-  resume?: string;
+  cwd?: string;
+  executable?: string;
+  resumeSessionId?: string;
   nodeId?: string;
-  authMethodId?: string;
   label?: string;
 }
 
@@ -82,7 +79,7 @@ export interface AgentRuntime {
    * wait for approval. Not an official xAI integration.
    */
   attachGrok(opts: GrokAttachOptions): Promise<AgentSessionHandle>;
-  /** Cursor's `agent acp` process, bridged through the desktop argv host. */
+  /** Cursor Agent over ACP. The agent executes tools; this host gates permission. */
   attachCursor(opts: CursorAttachOptions): Promise<AgentSessionHandle>;
   detach(id: string): void;
 }

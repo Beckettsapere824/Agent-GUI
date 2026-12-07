@@ -19,15 +19,15 @@
     "allow-start-process",
     "allow-write-process-stdin",
     "allow-stop-process",
+    "allow-mcp-probe",
+    "allow-mcp-list-tools",
+    "allow-mcp-call-tool",
     "allow-watch-path-native",
     "allow-unwatch-path-native",
     "allow-save-project-blob",
     "allow-load-project-blob",
     "allow-xai-key-status",
     "allow-xai-fetch",
-    "allow-xai-cancel",
-    "allow-mcp-probe",
-    "allow-mcp-list-tools",
-    "allow-mcp-call-tool"
+    "allow-xai-cancel"
   ]
 }

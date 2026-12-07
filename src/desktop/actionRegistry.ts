@@ -1,15 +1,8 @@
 import { decideApproval } from "../agent/approval";
 import { useHarnessTaskStore } from "../store/harnessTaskStore";
 import { useSessionStore } from "../store/sessionStore";
+import { focusCursorAttach } from "../runtime/CursorAttach";
 import { openAppById } from "./shortcuts";
-
-const loadCursorAttach = () => import("../runtime/CursorAttach");
-
-async function openCursorAttach(): Promise<void> {
-  openAppById("runtime");
-  const { focusCursorAttach: focusAttach } = await loadCursorAttach();
-  window.setTimeout(() => focusAttach(), 0);
-}
 
 export interface RegisteredAction {
   id: string;
@@ -18,25 +11,7 @@ export interface RegisteredAction {
   hint?: string;
   keywords?: string[];
   /** Returns whether a listener accepted the event, when the action dispatches one. */
-  run: (detail?: unknown) => void | boolean | Promise<void | boolean>;
-}
-
-export interface HandoffActionDetail {
-  target?: string;
-  task?: string;
-  summary?: string;
-  toNodeId?: string;
-}
-
-function handoffDetail(detail: unknown): HandoffActionDetail {
-  if (!detail || typeof detail !== "object") return {};
-  const value = detail as Record<string, unknown>;
-  return {
-    target: typeof value.target === "string" ? value.target : undefined,
-    task: typeof value.task === "string" ? value.task : undefined,
-    summary: typeof value.summary === "string" ? value.summary : undefined,
-    toNodeId: typeof value.toNodeId === "string" ? value.toNodeId : undefined,
-  };
+  run: () => void | boolean | Promise<void | boolean>;
 }
 
 const actions: RegisteredAction[] = [];
@@ -66,7 +41,12 @@ export function dispatchActionEvent(name: string, detail?: unknown): boolean {
 }
 
 export function dispatchHarnessCommand(command: "init" | "audit", cwd?: string): boolean {
-  return dispatchActionEvent("agent-gui:run-command", { command, cwd });
+  const target = typeof window !== "undefined" ? window : null;
+  const handled = dispatchActionEvent("agent-gui:run-command", { command, cwd });
+  if (target) {
+    globalThis.setTimeout(() => target.dispatchEvent(new Event("agent-gui:show-command-output")), 0);
+  }
+  return handled;
 }
 
 export function dispatchApprovalDecision(decision: "approve" | "reject"): boolean {
@@ -76,29 +56,19 @@ export function dispatchApprovalDecision(decision: "approve" | "reject"): boolea
 }
 
 export function dispatchCursorAttach(): boolean {
-  const accepted = dispatchActionEvent("agent-gui:cursor-attach");
-  void openCursorAttach().catch(() => undefined);
-  return accepted;
-}
-
-export function dispatchHandoff(detail?: HandoffActionDetail): void {
-  openAppById("runtime");
-  useSessionStore.getState().startHandoff({
-    summary: detail?.summary ?? detail?.task,
-    toNodeId: detail?.toNodeId ?? detail?.target,
-  });
-}
-
-export function runRegisteredAction(id: string, detail?: unknown): boolean {
-  const action = actions.find((item) => item.id === id);
-  if (!action) return false;
-  void action.run(detail);
-  return true;
+  const target = typeof window !== "undefined" ? window : null;
+  const handled = dispatchActionEvent("agent-gui:cursor-attach");
+  if (target) {
+    globalThis.setTimeout(() => target.dispatchEvent(new Event("agent-gui:show-command-output")), 0);
+  }
+  return handled;
 }
 
 function newHarnessFeature(): void {
   openAppById("harness");
-  window.setTimeout(() => dispatchActionEvent("agent-gui:new-feature"), 0);
+  if (typeof window !== "undefined") {
+    globalThis.setTimeout(() => dispatchActionEvent("agent-gui:new-feature"), 0);
+  }
 }
 
 let harnessActionsRegistered = false;
@@ -148,7 +118,10 @@ export function ensureHarnessActions(): void {
     label: "Start handoff",
     hint: "Pass the active task to another agent",
     keywords: ["handoff", "agent", "delegate", "task"],
-    run: (detail) => dispatchHandoff(handoffDetail(detail)),
+    run: () => {
+      openAppById("runtime");
+      useSessionStore.getState().startHandoff();
+    },
   });
   registerAction({
     id: "approval-approve",
@@ -170,7 +143,11 @@ export function ensureHarnessActions(): void {
     label: "Attach Cursor",
     hint: "Connect through the desktop host",
     keywords: ["cursor", "attach", "agent"],
-    run: () => dispatchCursorAttach(),
+    run: () => {
+      openAppById("runtime");
+      if (typeof window !== "undefined") globalThis.setTimeout(() => focusCursorAttach(), 50);
+      return dispatchCursorAttach();
+    },
   });
   registerAction({
     id: "session-stop",

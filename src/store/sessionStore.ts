@@ -219,13 +219,16 @@ export const useSessionStore = create<SessionState>((set, get) => ({
 
   stopSession: (id) => {
     cancelSessionApprovals(id);
+    void import("../platform").then(async ({ getPlatform }) => {
+      const platform = await getPlatform();
+      await platform.stopProcess?.(id).catch(() => undefined);
+    });
     const u = unsubs.get(id);
     u?.();
     unsubs.delete(id);
     agentRuntime.detach(id);
     void import("../platform").then(async ({ getPlatform }) => {
       const p = await getPlatform();
-      if (p.stopProcess) await p.stopProcess(id).catch(() => undefined);
       if (p.killStream) await p.killStream(id).catch(() => undefined);
     });
     const next = agentRuntime.listSessions();
@@ -257,8 +260,9 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     for (const s of agentRuntime.listSessions()) {
       agentRuntime.detach(s.id);
       void import("../platform").then(async ({ getPlatform }) => {
+        const platform = await getPlatform();
+        await platform.stopProcess?.(s.id).catch(() => undefined);
         const p = await getPlatform();
-        if (p.stopProcess) await p.stopProcess(s.id).catch(() => undefined);
         if (p.killStream) await p.killStream(s.id).catch(() => undefined);
       });
     }

@@ -196,8 +196,8 @@
         "Disconnect and restart preserve an accurate session state and emit inspectable evidence",
         "Automated protocol tests and a desktop smoke run cover attach, prompt, approval, and restart"
       ],
-      "evidence": "2026-12-07: @agentclientprotocol/sdk 0.14.1 is declared in package.json. No completed Cursor attach evidence recorded.",
-      "notes": "In progress; dependency presence is not feature completion. Record test output and the exact Cursor/ACP setup used."
+      "evidence": "2026-12-07: ACP SDK plus CursorSession/protocol and desktop process host are implemented. Automated protocol tests (8), browser E2E (1), Cargo tests (5), and CI web/desktop gates pass. Live Cursor CLI attach/restart and desktop smoke evidence remain.",
+      "notes": "In progress; automated gates do not replace live Cursor acceptance. Record the exact Cursor/ACP CLI setup and desktop run."
     },
     {
       "id": "R2",
@@ -212,8 +212,8 @@
         "Server failure and a rejected call leave the host and harness records consistent",
         "Tests cover a fixture server; smoke evidence covers Filesystem, Git, or Fetch"
       ],
-      "evidence": "No MCP client implementation or smoke evidence recorded at R0.",
-      "notes": "Memory and browser automation follow the first stdio servers."
+      "evidence": "2026-12-07: desktop MCP host/panel and configuration exist; Cargo compiles and 5 tests pass. Browser verifies the desktop-required state and Filesystem preset. Live server start/list/call/failure evidence remains.",
+      "notes": "Implementation is present; acceptance remains todo until a real MCP stdio server is driven."
     },
     {
       "id": "R3",
@@ -228,7 +228,7 @@
         "Permission denial and unavailable speech recognition produce a visible keyboard fallback",
         "Browser and desktop smoke evidence records the speech engine and permission state"
       ],
-      "evidence": "No native voice implementation or speech smoke evidence recorded at R0.",
+      "evidence": "2026-12-07: Voice mode, persisted input preference, intent mapping, hold-to-speak, and keyboard fallback are implemented. 14 unit tests and browser fallback/mobile checks pass. Speech-engine permission and desktop evidence remain.",
       "notes": "OS-level dictation compatibility does not count as the built voice mode."
     },
     {
@@ -244,13 +244,13 @@
         "Ownership, queue position, and resume state survive a reload from harness files",
         "Tests and a desktop smoke run cover a multi-agent handoff chain"
       ],
-      "evidence": "Only the two-agent K4 handoff is shipped; no N-agent ownership evidence recorded at R0.",
+      "evidence": "2026-12-07: Ownership store/panel, queue, delegate, reject, cancel, complete, and harness persistence are implemented. 8 unit tests and browser handoff/ownership checks pass. Three-or-more-agent and reload/desktop evidence remain.",
       "notes": "K4 remains done for its two-agent scope."
     },
     {
       "id": "R5",
       "title": "Linux-first v0.2.0-pre.1 release",
-      "status": "in_progress",
+      "status": "todo",
       "priority": 17,
       "depends_on": ["R0", "R1", "R2", "R3", "R4"],
       "definition_of_done": [
@@ -261,7 +261,7 @@
         "macOS and Windows builds are experimental continue-on-error jobs",
         "CHANGELOG.md and release notes match the verified R1–R4 feature set"
       ],
-      "evidence": "2026-12-07: version and product metadata, Linux-first draft workflow, optional signing, and release docs updated. A v0.2.0-pre.1 Linux build and tag run are still required.",
+      "evidence": "2026-12-07: versions, package/Cargo lockfiles, CI, and release workflow are aligned at 0.2.0-pre.1. Clean npm install, web/build/protocol tests, locked Cargo tests, browser E2E, and harness audits pass. Linux bundles/smoke/tag remain.",
       "notes": "Do not publish the draft until Linux smoke and the R1–R4 acceptance evidence pass."
     },
     {

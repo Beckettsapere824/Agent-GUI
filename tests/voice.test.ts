@@ -47,14 +47,16 @@ class TestElement extends EventTarget {
   }
 
   closest(selectors: string): TestElement | null {
-    if (selectors === "[inert]") {
-      return this.hasAttribute("inert") ? this : this.parentElement?.closest(selectors) ?? null;
-    }
-    let current: TestElement | null = this;
-    while (current) {
-      for (const selector of selectors.split(",")) {
-        const trimmed = selector.trim().toLowerCase();
-        const attribute = trimmed.match(/^([a-z-]+)(?:=|$)/)?.[1];
+  if (selectors === "[inert]") {
+    if (this.hasAttribute("inert")) return this;
+    return this.parentElement?.closest(selectors) ?? null;
+  }
+  let current: TestElement | null = this;
+  while (current) {
+    for (const selector of selectors.split(",")) {
+      const trimmed = selector.trim().toLowerCase();
+      if (trimmed === "[inert]" && current.hasAttribute("inert")) return current;
+      const attribute = trimmed.match(/^([a-z-]+)(?:=|$)/)?.[1];
         if (attribute && current.attributes.has(attribute)) return current;
         if (current.tagName.toLowerCase() === trimmed) return current;
       }

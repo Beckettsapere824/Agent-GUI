@@ -49,7 +49,6 @@ async function runAttachPreset(
   }
   if (preset.kind === "grok") {
     focusGrokAttach();
-    return;
   }
   if (preset.kind === "cursor") {
     focusCursorAttach();
@@ -461,7 +460,7 @@ export function RuntimePanel() {
       <div className="flex-1 min-h-0 overflow-y-auto">
         {events.length === 0 ? (
           <div className="p-6 text-center text-gray-600 text-xs space-y-1">
-            <div>Run demo, Scripted loop, Hand off, Grok, or Cursor ACP on the desktop</div>
+            <div>Run demo, Scripted loop, Hand off, or a Grok loop when a key and model id are set</div>
             <div className="text-[10px]">Tool calls and handoffs wait for approval. A missing key does not call the network.</div>
           </div>
         ) : (

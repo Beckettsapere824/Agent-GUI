@@ -4,17 +4,25 @@
 
 ## Current
 
-- **Active implementation feature:** R1 Cursor ACP attach (`in_progress`). R2 MCP stdio, R3 voice, and R4 N-agent ownership are `todo`. R5 release preparation is `in_progress` alongside the implementation work. R6 post-tag verification and R7 identifier migration are `todo`. R0 is `done`.
+- **Active implementation feature:** R1 Cursor ACP attach (`in_progress`). R2 MCP stdio, R3 voice, and R4 N-agent ownership are `todo`. R5 release preparation is `todo` until R1–R4 acceptance is complete. R6 post-tag verification and R7 identifier migration are `todo`. R0 is `done`.
 - **Published baseline:** `v0.1.0-pre.1` at `ccea00f` has Linux deb, rpm, and AppImage. Its macOS and Windows workflow runs failed.
 - **Release target:** `v0.2.0-pre.1`, Linux-first. A tag run creates a draft prerelease; a maintainer publishes it after verification. Builds are unsigned by default, with optional minisign/GPG signatures documented in `docs/SIGNING.md`.
 - **Naming/compatibility:** Agent-GUI is the product name. `com.agentos.desktop`, `~/.agent-os`, `agent-os`/`agent_os_lib`, and the `agent-os` executable remain through R6. R7 owns the migration.
-- **Next exact:** Continue R1 by attaching a Cursor ACP session, driving a prompt and approval, and recording automated plus desktop smoke evidence. Then take R2, R3, and R4 in order while keeping R5 release preparation aligned.
-- **Parent follow-up:** Reconcile the pre-existing `package-lock.json` version change with the new `package.json` version before release. R0 did not edit the lockfile.
-- **Blockers:** No R0 documentation blocker. R1 acceptance evidence and the R5 Linux build/smoke run are still required.
+- **Next exact:** Attach a real Cursor ACP session in the desktop host, drive a prompt plus approval/reject and restart, and record the exact CLI/setup evidence. Automated protocol, browser, Cargo, and CI gates now pass. Then take R2, R3, and R4 in order.
+- **Parent follow-up:** Package metadata and both lockfiles now agree at `0.2.0-pre.1`; preserve this agreement through R5.
+- **Blockers:** Live Cursor ACP/desktop acceptance and the R5 Linux bundle/smoke run remain. No CI gate is failing.
 
 ---
 
 ## Recent
+
+### 2026-12-07 — CI restoration and acceptance gates
+
+- Preserved the interrupted R1–R4 work and repaired the nested repository's missing Git metadata against upstream `70e4010`.
+- CI now installs Chromium, runs the Playwright flow, and retains failure evidence. Unit tests exclude Playwright files.
+- Fixed the Runtime infinite update, todo/done creation while another feature is active, Tauri command registration, Cargo dependency/type errors, and desktop compile configuration.
+- `npm ci`, 79 unit tests, production build, Grok protocol check, locked Cargo tests (5), browser E2E, and both harness audits pass. Desktop and 720px screenshots are under `.artifacts/`.
+- E2E runs in an isolated copy; source harness checksums remained unchanged.
 
 ### 2026-12-07 — R0 documentation and release planning
 

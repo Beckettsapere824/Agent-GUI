@@ -6,18 +6,18 @@ export function Taskbar() {
 
   return (
     <div className="absolute bottom-0 left-0 right-0 h-10 bg-[#0c0e14]/95 backdrop-blur-md border-t border-border flex items-center px-2 gap-1 z-[9999]">
-      <div className="flex shrink-0 items-center gap-2 mr-3 pl-1">
+      <div className="flex items-center gap-2 mr-3 pl-1">
         <div className="w-6 h-6 rounded bg-accent/25 flex items-center justify-center text-accent text-[11px] font-bold tracking-tight">
           A
         </div>
-        <span className="text-[11px] text-gray-400 font-medium tracking-wide">
+        <span className="text-[11px] text-gray-400 font-medium tracking-wide hidden sm:inline">
           Agent-GUI
         </span>
       </div>
 
-      <div className="h-5 w-px shrink-0 bg-border mx-1" />
+      <div className="h-5 w-px bg-border mx-1" />
 
-      <div className="flex items-center gap-0.5 overflow-x-auto">
+      <div className="flex items-center gap-0.5">
         {APP_DEFS.map((app) => {
           const existing = windows.find((w) => w.id === app.id);
           const isOpen = !!existing;
@@ -26,7 +26,7 @@ export function Taskbar() {
           return (
             <button
               key={app.id}
-              className={`h-8 shrink-0 px-2 sm:px-3 rounded text-xs flex items-center gap-1.5 transition-colors ${
+              className={`h-8 px-3 rounded text-xs flex items-center gap-1.5 transition-colors ${
                 isActive
                   ? "bg-accent/20 text-white"
                   : isOpen
@@ -36,7 +36,7 @@ export function Taskbar() {
               title={`${app.title} (${app.key})`}
               onClick={() => openAppById(app.id)}
             >
-              <span className="text-[9px] text-gray-600 font-mono">{app.key}</span>
+              <span className="text-[9px] text-gray-600 font-mono hidden md:inline">{app.key}</span>
               {app.title}
               {isOpen && (
                 <span
@@ -50,8 +50,8 @@ export function Taskbar() {
         })}
       </div>
 
-      <div className="ml-auto hidden xl:block text-[10px] text-gray-600 pr-2 tracking-wide">
-        Agent-GUI · Harness · Graph
+      <div className="ml-auto text-[10px] text-gray-600 pr-2 tracking-wide">
+        Agent · Harness · Graph
       </div>
     </div>
   );

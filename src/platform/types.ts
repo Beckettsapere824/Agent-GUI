@@ -36,27 +36,14 @@ export type FsWatchEvent = {
 
 export type StdioLine = { sessionId: string; stream: "stdout" | "stderr" | string; line: string };
 export type StdioEnd = { sessionId: string; code: number; durationMs: number };
+export type ProcessLine = StdioLine;
+export type ProcessEnd = StdioEnd;
+export type ExecutableProbe = { found: boolean; path: string | null };
 
 export interface McpToolInfo {
   name: string;
-  description: string | null;
-  inputSchema: Record<string, unknown>;
-}
-
-export interface McpProbeResult {
-  ok: boolean;
-  server: {
-    protocolVersion: string;
-    serverInfo?: { name: string; version: string; [key: string]: unknown };
-    [key: string]: unknown;
-  } | null;
-  tools: McpToolInfo[];
-  error: string | null;
-}
-
-export interface McpServerConfig {
-  command: string;
-  args: string[];
+  description?: string | null;
+  inputSchema: unknown;
 }
 
 /** Where the desktop process found a key. The value itself is not returned. */
@@ -70,22 +57,6 @@ export interface XaiHostResult {
   keySource: "request" | "env" | "file" | "missing";
   cancelled?: boolean;
   timedOut?: boolean;
-}
-
-export interface ExecutableProbe {
-  path: string;
-  executable: boolean;
-}
-
-export type ProcessLineEvent = StdioLine;
-export type ProcessEndEvent = StdioEnd;
-
-/** Argv-only process host. No shell parsing or command interpolation. */
-export interface StartProcessOptions {
-  sessionId: string;
-  executable: string;
-  args: string[];
-  cwd?: string;
 }
 
 export interface Platform {
@@ -105,17 +76,21 @@ export interface Platform {
   ): Promise<() => void>;
   /** Kill a streamed process by session id (Tauri). Web: no-op. */
   killStream?(sessionId: string): Promise<void>;
-  probeExecutable?(executable: string): Promise<ExecutableProbe>;
-  startProcess?(
-    options: StartProcessOptions,
-    onLine: (event: ProcessLineEvent) => void,
-    onEnd: (event: ProcessEndEvent) => void
-  ): Promise<() => void>;
-  writeProcessStdin?(sessionId: string, text: string): Promise<void>;
+  /** Desktop-only argv process host for ACP and MCP. No shell is involved. */
+  probeExecutable?(name: string): Promise<ExecutableProbe>;
+  startProcess?(args: {
+    sessionId: string;
+    executable: string;
+    args: string[];
+    cwd?: string;
+    onLine: (event: ProcessLine) => void;
+    onEnd: (event: ProcessEnd) => void;
+  }): Promise<() => void>;
+  writeProcessStdin?(sessionId: string, line: string): Promise<void>;
   stopProcess?(sessionId: string): Promise<void>;
-  mcpProbe?(server: McpServerConfig): Promise<McpProbeResult>;
-  mcpListTools?(server: McpServerConfig): Promise<McpToolInfo[]>;
-  mcpCallTool?(server: McpServerConfig, name: string, arguments: Record<string, unknown>): Promise<unknown>;
+  mcpProbe?(executable: string): Promise<boolean>;
+  mcpListTools?(executable: string, args: string[], cwd?: string): Promise<McpToolInfo[]>;
+  mcpCallTool?(executable: string, args: string[], cwd: string | undefined, name: string, argsObject: Record<string, unknown>): Promise<unknown>;
   saveProjectBlob(key: string, json: string): Promise<void>;
   loadProjectBlob(key: string): Promise<string | null>;
   watchPath(path: string, onEvent: (ev: FsWatchEvent) => void, intervalMs?: number): () => void;

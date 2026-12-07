@@ -1,23 +1,42 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { MCP_PRESETS, loadMcpSettings, saveMcpSettings, type McpServerConfig } from "./config";
 import { getPlatform } from "../platform";
-import type { McpServerConfig, McpToolInfo } from "../platform/types";
-import { MCP_PRESETS, loadMcpServers, saveMcpServers } from "./config";
+import type { McpToolInfo } from "../platform/types";
 import { requestApproval } from "../agent/approval";
 import { useActivityStore } from "../store/activityStore";
 
+interface LogLine {
+  at: number;
+  text: string;
+}
+
 export function McpPanel() {
-  const [servers, setServers] = useState<McpServerConfig[]>(loadMcpServers);
-  const [selected, setSelected] = useState(0);
+  const [servers, setServers] = useState<McpServerConfig[]>(() => loadMcpSettings().servers);
+  const [selected, setSelected] = useState(MCP_PRESETS[0].id);
   const [tools, setTools] = useState<McpToolInfo[]>([]);
   const [toolName, setToolName] = useState("");
   const [argumentsText, setArgumentsText] = useState("{}");
-  const [log, setLog] = useState<string[]>([]);
+  const [log, setLog] = useState<LogLine[]>([]);
   const [busy, setBusy] = useState(false);
-  const server = servers[selected];
+  const [desktop, setDesktop] = useState(false);
+  const server = servers.find((item) => item.id === selected) ?? servers[0];
 
-  const update = (next: McpServerConfig[]) => {
+  useEffect(() => {
+    void getPlatform().then((platform) => setDesktop(platform.kind === "tauri"));
+  }, []);
+
+  const note = (text: string) => setLog((lines) => [{ at: Date.now(), text }, ...lines].slice(0, 80));
+  const persist = (next: McpServerConfig[]) => {
     setServers(next);
-    saveMcpServers(next);
+    try {
+      saveMcpSettings({ servers: next });
+    } catch (error) {
+      note(error instanceof Error ? error.message : String(error));
+    }
+  };
+  const update = (patch: Partial<McpServerConfig>) => {
+    if (!server) return;
+    persist(servers.map((item) => item.id === server.id ? { ...item, ...patch } : item));
   };
 
   const discover = async () => {
@@ -26,12 +45,13 @@ export function McpPanel() {
     try {
       const platform = await getPlatform();
       if (!platform.mcpListTools) throw new Error("MCP requires the desktop host.");
-      const found = await platform.mcpListTools(server);
+      const found = await platform.mcpListTools(server.executable, server.args, server.cwd);
       setTools(found);
       setToolName(found[0]?.name ?? "");
-      setLog([`${found.length} tools discovered.`]);
+      note(`${server.name}: ${found.length} tools`);
+      for (const tool of found.slice(0, 4)) note(`${tool.name}: ${tool.description ?? ""}`);
     } catch (error) {
-      setLog([error instanceof Error ? error.message : String(error)]);
+      note(error instanceof Error ? error.message : String(error));
     } finally {
       setBusy(false);
     }
@@ -41,81 +61,111 @@ export function McpPanel() {
     if (!server || !toolName) return;
     let args: Record<string, unknown>;
     try {
-      const value = JSON.parse(argumentsText) as unknown;
-      if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Tool arguments must be a JSON object.");
-      args = value as Record<string, unknown>;
+      const parsed = JSON.parse(argumentsText) as unknown;
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("arguments must be a JSON object");
+      args = parsed as Record<string, unknown>;
     } catch (error) {
-      setLog([error instanceof Error ? error.message : String(error)]);
+      note(error instanceof Error ? error.message : String(error));
       return;
     }
     const decision = await requestApproval({
       sessionId: `mcp-${Date.now().toString(36)}`,
       source: "mcp",
-      summary: `${server.command} / ${toolName}`,
-      allowNote: "Approve starts the configured MCP server and calls this tool. Reject runs nothing.",
+      summary: `${server.name} / ${toolName}\n${JSON.stringify(args, null, 2)}`,
+      allowNote: `Starts ${server.executable} ${server.args.join(" ")} and calls ${toolName}. Approve runs the MCP tool; reject runs nothing.`,
     });
-    if (decision !== "approve") return;
+    if (decision !== "approve") {
+      note(`MCP call ${decision}`);
+      return;
+    }
     setBusy(true);
     try {
       const platform = await getPlatform();
       if (!platform.mcpCallTool) throw new Error("MCP requires the desktop host.");
-      const result = await platform.mcpCallTool(server, toolName, args);
+      const result = await platform.mcpCallTool(server.executable, server.args, server.cwd, toolName, args);
       const output = JSON.stringify(result, null, 2);
-      setLog([output]);
+      note(output.slice(0, 12000));
       useActivityStore.getState().push({
         kind: "tool",
         label: `MCP ${toolName}`,
-        detail: server.command,
-        step: { input: JSON.stringify(args, null, 2), output, sessionId: "mcp" },
+        detail: server.name,
+        step: {
+          input: JSON.stringify(args, null, 2),
+          output,
+          targetNodeId: undefined,
+          sessionId: "mcp",
+        },
       });
     } catch (error) {
-      setLog([error instanceof Error ? error.message : String(error)]);
+      note(error instanceof Error ? error.message : String(error));
     } finally {
       setBusy(false);
     }
   };
 
+  const addPreset = (preset: McpServerConfig) => {
+    if (servers.some((item) => item.id === preset.id)) {
+      setSelected(preset.id);
+      return;
+    }
+    persist([...servers, { ...preset, args: [...preset.args] }]);
+    setSelected(preset.id);
+  };
+
   return (
-    <section className="flex h-full min-w-0 flex-col text-xs" aria-label="MCP servers">
-      <header className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
-        <span className="font-medium text-teal-300">MCP stdio</span>
-        <span className="text-gray-500">desktop required</span>
-        <button type="button" className="ml-auto h-6 rounded border border-border px-2 text-gray-400" disabled={!server || busy} onClick={() => void discover()}>
-          {busy ? "Working…" : "Connect + list tools"}
-        </button>
-      </header>
-      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto md:grid-cols-[180px_1fr]">
-        <div className="border-b border-border md:border-b-0 md:border-r">
-          {servers.map((item, index) => (
-            <button key={`${item.command}-${index}`} type="button" className={`w-full px-3 py-2 text-left ${index === selected ? "bg-white/5" : ""}`} onClick={() => { setSelected(index); setTools([]); setToolName(""); setLog([]); }}>
-              <div className="text-gray-200">{item.command}</div>
-              <div className="truncate font-mono text-[10px] text-gray-600">{item.args.join(" ")}</div>
-            </button>
-          ))}
-          <button type="button" className="w-full px-3 py-2 text-left text-teal-300" onClick={() => { update([...servers, { command: "", args: [] }]); setSelected(servers.length); }}>
-            Add server
+    <section className="w-full h-full flex flex-col text-xs" aria-label="MCP servers">
+      <div className="shrink-0 px-3 py-2 border-b border-border bg-[#12151c] space-y-2">
+        <div className="flex items-center gap-2">
+          <span className="text-teal-300 font-medium">MCP stdio</span>
+          <span className={desktop ? "text-emerald-400" : "text-amber-400"}>{desktop ? "desktop host" : "desktop required"}</span>
+          <button type="button" className="ml-auto h-6 px-2 rounded border border-border text-gray-400" onClick={() => void discover()} disabled={!server || busy || !desktop}>
+            {busy ? "Working…" : "Connect + list tools"}
           </button>
         </div>
-        <div className="min-w-0 space-y-2 p-3">
+        <div className="flex flex-wrap gap-1">
+          {MCP_PRESETS.map((preset) => (
+            <button key={preset.id} type="button" className="h-6 px-2 rounded border border-border text-gray-400" onClick={() => addPreset(preset)}>
+              Add {preset.name}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[180px_1fr]">
+        <div className="border-b md:border-b-0 md:border-r border-border overflow-y-auto">
+          {servers.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`w-full text-left px-3 py-2 border-b border-border/50 ${item.id === selected ? "bg-white/5" : ""}`}
+              onClick={() => { setSelected(item.id); setTools([]); setToolName(""); setLog([]); }}
+            >
+              <div className="text-gray-200">{item.name}</div>
+              <div className="text-[10px] text-gray-600 font-mono truncate">{item.executable}</div>
+            </button>
+          ))}
+        </div>
+        <div className="min-h-0 overflow-y-auto p-3 space-y-2">
           {server ? (
             <>
-              <input className="h-7 w-full rounded border border-border bg-[#0c0e14] px-2 font-mono text-[11px]" value={server.command} aria-label="MCP command" onChange={(event) => update(servers.map((item, index) => index === selected ? { ...item, command: event.target.value } : item))} />
-              <input className="h-7 w-full rounded border border-border bg-[#0c0e14] px-2 font-mono text-[11px]" value={server.args.join(" ")} aria-label="MCP arguments" onChange={(event) => update(servers.map((item, index) => index === selected ? { ...item, args: event.target.value.split(" ").filter(Boolean) } : item))} />
-              <select className="h-7 w-full rounded border border-border bg-[#0c0e14] px-2 text-[11px]" value={toolName} aria-label="MCP tool" onChange={(event) => setToolName(event.target.value)}>
+              <div className="flex gap-1">
+                <input className="flex-1 h-7 bg-[#0c0e14] border border-border rounded px-2 text-[11px]" value={server.name} onChange={(event) => update({ name: event.target.value })} aria-label="MCP server name" />
+                <label className="flex items-center gap-1 text-[10px] text-gray-500"><input type="checkbox" checked={server.enabled} onChange={(event) => update({ enabled: event.target.checked })} /> enabled</label>
+              </div>
+              <input className="w-full h-7 bg-[#0c0e14] border border-border rounded px-2 font-mono text-[11px]" value={server.executable} onChange={(event) => update({ executable: event.target.value })} aria-label="MCP executable" />
+              <input className="w-full h-7 bg-[#0c0e14] border border-border rounded px-2 font-mono text-[11px]" value={server.args.join(" ")} onChange={(event) => update({ args: event.target.value.split(" ").filter(Boolean) })} aria-label="MCP arguments" />
+              <input className="w-full h-7 bg-[#0c0e14] border border-border rounded px-2 font-mono text-[11px]" value={server.cwd ?? ""} onChange={(event) => update({ cwd: event.target.value || undefined })} placeholder="working directory" aria-label="MCP working directory" />
+              <select className="w-full h-7 bg-[#0c0e14] border border-border rounded px-2 text-[11px]" value={toolName} onChange={(event) => setToolName(event.target.value)} aria-label="MCP tool">
                 <option value="">Select a tool</option>
                 {tools.map((tool) => <option key={tool.name} value={tool.name}>{tool.name}</option>)}
               </select>
-              <textarea className="h-20 w-full rounded border border-border bg-[#0c0e14] p-2 font-mono text-[11px]" value={argumentsText} aria-label="MCP tool arguments" onChange={(event) => setArgumentsText(event.target.value)} />
-              <button type="button" className="h-7 rounded border border-teal-500/40 bg-teal-500/15 px-3 text-teal-200 disabled:opacity-40" disabled={!toolName || busy} onClick={() => void call()}>
+              <textarea className="w-full h-20 bg-[#0c0e14] border border-border rounded p-2 font-mono text-[11px]" value={argumentsText} onChange={(event) => setArgumentsText(event.target.value)} aria-label="MCP tool arguments" />
+              <button type="button" className="h-7 px-3 rounded bg-teal-500/15 text-teal-200 border border-teal-500/30 disabled:opacity-40" disabled={!toolName || busy || !desktop} onClick={() => void call()}>
                 Approve + call tool
-              </button>
-              <button type="button" className="h-7 rounded border border-border px-3 text-gray-400" onClick={() => update(servers.filter((_, index) => index !== selected))}>
-                Remove server
               </button>
             </>
           ) : <div className="text-gray-600">Add an MCP server to begin.</div>}
-          <div aria-live="polite" className="space-y-1">
-            {log.map((line, index) => <pre key={index} className="whitespace-pre-wrap break-words text-[10px] text-gray-500">{line}</pre>)}
+          <div className="space-y-1" aria-live="polite">
+            {log.map((line, index) => <pre key={`${line.at}-${index}`} className="whitespace-pre-wrap text-[10px] text-gray-500 border-b border-border/40 pb-1">{line.text}</pre>)}
           </div>
         </div>
       </div>

@@ -403,8 +403,7 @@ class LocalAgentRuntime implements AgentRuntime {
   }
 
   async attachCursor(opts: CursorAttachOptions): Promise<AgentSessionHandle> {
-    const { getPlatform } = await import("../platform");
-    const h = new CursorSession(opts, nextSessionId(), { platform: await getPlatform() });
+    const h = new CursorSession(opts, nextSessionId());
     this.sessions.set(h.info().id, h);
     return h;
   }

@@ -1,125 +1,166 @@
-import { useEffect, useRef, useState } from "react";
-import { isTauriRuntime } from "../platform";
+import { useEffect, useMemo, useState } from "react";
 import { useSessionStore } from "../store/sessionStore";
+import { useGraphStore } from "../store/graphStore";
+import { useWorkspaceStore } from "../store/workspaceStore";
+import { getPlatform } from "../platform";
 
-export const FOCUS_CURSOR_EVENT = "agent-os:focus-cursor";
+const SETTINGS_KEY = "agent-gui.cursor.v1";
 
-export function focusCursorAttach(): void {
-  window.dispatchEvent(new Event(FOCUS_CURSOR_EVENT));
+interface SavedCursor {
+  executable: string;
+  cwd: string;
+  resumeSessionId: string;
+}
+
+function load(): SavedCursor {
+  try {
+    const value = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}") as Partial<SavedCursor>;
+    return {
+      executable: typeof value.executable === "string" ? value.executable : "agent",
+      cwd: typeof value.cwd === "string" ? value.cwd : "",
+      resumeSessionId: typeof value.resumeSessionId === "string" ? value.resumeSessionId : "",
+    };
+  } catch {
+    return { executable: "agent", cwd: "", resumeSessionId: "" };
+  }
+}
+
+export function focusCursorAttach() {
+  window.dispatchEvent(new CustomEvent("agent-gui:focus-cursor"));
 }
 
 export function CursorAttach() {
-  const attachCursor = useSessionStore((session) => session.attachCursor);
-  const sessions = useSessionStore((session) => session.sessions);
-  const [executable, setExecutable] = useState("agent");
-  const [cwd, setCwd] = useState("");
-  const [prompt, setPrompt] = useState("");
-  const [resume, setResume] = useState("");
-  const [node, setNode] = useState("");
+  const attach = useSessionStore((state) => state.attachCursor);
+  const nodes = useGraphStore((state) => state.graph.nodes);
+  const agents = useMemo(() => nodes.filter((node) => node.kind === "agent"), [nodes]);
+  const root = useWorkspaceStore((state) => state.root);
+  const [saved, setSaved] = useState<SavedCursor>(load);
+  const [prompt, setPrompt] = useState("Explain this repository and propose the next step.");
+  const [nodeId, setNodeId] = useState("");
+  const [host, setHost] = useState<"desktop" | "web" | "checking">("checking");
+  const [probe, setProbe] = useState<{ found: boolean; path: string | null } | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const promptRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    const onFocus = () => promptRef.current?.focus();
-    window.addEventListener(FOCUS_CURSOR_EVENT, onFocus);
-    return () => window.removeEventListener(FOCUS_CURSOR_EVENT, onFocus);
+    void getPlatform().then(async (platform) => {
+      setHost(platform.kind === "tauri" ? "desktop" : "web");
+      if (platform.probeExecutable) {
+        const result = await platform.probeExecutable(saved.executable || "agent");
+        setProbe(result);
+        if (result.path && saved.executable === "agent") {
+          setSaved((current) => ({ ...current, executable: result.path! }));
+        }
+      }
+    }).catch(() => setHost("web"));
+    const focus = () => document.getElementById("cursor-prompt")?.focus();
+    window.addEventListener("agent-gui:focus-cursor", focus);
+    return () => window.removeEventListener("agent-gui:focus-cursor", focus);
   }, []);
 
-  const running = sessions.some(
-    (session) => session.transport === "cursor"
-      && (session.status === "running" || session.status === "starting")
-  );
-
-  const run = () => {
-    setError(null);
-    if (!prompt.trim()) {
-      setError("Enter a prompt for Cursor.");
-      promptRef.current?.focus();
-      return;
-    }
-    void attachCursor({
-      executable: executable.trim() || "agent",
-      cwd: cwd.trim() || undefined,
-      prompt: prompt.trim(),
-      resume: resume.trim() || undefined,
-      nodeId: node.trim() || undefined,
-    }).catch((cause: unknown) => {
-      setError(cause instanceof Error ? cause.message : String(cause));
+  const update = (patch: Partial<SavedCursor>) => {
+    setSaved((current) => {
+      const next = { ...current, ...patch };
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+      return next;
     });
   };
 
+  const check = async () => {
+    const platform = await getPlatform();
+    if (!platform.probeExecutable) return;
+    setProbe(await platform.probeExecutable(saved.executable || "agent"));
+  };
+
+  const run = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await attach({
+        prompt,
+        cwd: saved.cwd || root || undefined,
+        executable: saved.executable || "agent",
+        resumeSessionId: saved.resumeSessionId || undefined,
+        nodeId: nodeId || undefined,
+        label: "Cursor Agent",
+      });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
-    <div className="shrink-0 border-b border-border bg-[#10131a] px-3 py-2 space-y-1.5">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] font-medium text-violet-300">Cursor ACP</span>
-        <span className="text-[10px] text-gray-500">desktop only</span>
-        <input
-          className="h-7 min-w-[120px] flex-1 bg-[#0c0e14] border border-border rounded px-2 text-[11px] text-gray-200 outline-none font-mono"
-          value={executable}
-          onChange={(event) => setExecutable(event.target.value)}
-          placeholder="agent executable"
-          aria-label="Cursor executable"
-          spellCheck={false}
-        />
-        <input
-          className="h-7 min-w-[140px] flex-1 bg-[#0c0e14] border border-border rounded px-2 text-[11px] text-gray-200 outline-none font-mono"
-          value={cwd}
-          onChange={(event) => setCwd(event.target.value)}
-          placeholder="working directory (optional)"
-          aria-label="Cursor working directory"
-          spellCheck={false}
-        />
-      </div>
-
-      <textarea
-        ref={promptRef}
-        className="w-full h-16 resize-y bg-[#0c0e14] border border-border rounded p-2 text-[11px] text-gray-200 outline-none"
-        value={prompt}
-        onChange={(event) => setPrompt(event.target.value)}
-        placeholder="Prompt for Cursor. Tool permissions use the shared approval gate."
-        aria-label="Cursor prompt"
-      />
-
-      <div className="flex flex-wrap items-center gap-1.5">
-        <input
-          className="h-7 min-w-[140px] flex-1 bg-[#0c0e14] border border-border rounded px-2 text-[11px] text-gray-200 outline-none font-mono"
-          value={resume}
-          onChange={(event) => setResume(event.target.value)}
-          placeholder="resume session id (optional)"
-          aria-label="Cursor resume session id"
-          spellCheck={false}
-        />
-        <input
-          className="h-7 w-28 bg-[#0c0e14] border border-border rounded px-2 text-[11px] text-gray-200 outline-none font-mono"
-          value={node}
-          onChange={(event) => setNode(event.target.value)}
-          placeholder="graph node"
-          aria-label="Cursor graph node"
-          spellCheck={false}
-        />
-        <button
-          type="button"
-          className="h-7 px-3 rounded text-[10px] bg-violet-500/15 text-violet-200 border border-violet-500/30 hover:bg-violet-500/25 disabled:opacity-40"
-          disabled={running || !isTauriRuntime()}
-          onClick={run}
-          title={isTauriRuntime()
-            ? "Probe the executable, spawn `agent acp`, initialize ACP, then send one prompt."
-            : "Cursor ACP needs the desktop process host."}
-        >
-          {running ? "Running…" : "Run Cursor"}
+    <section className="shrink-0 border-b border-border bg-[#0f1115] p-2 space-y-2" aria-label="Cursor Agent attach">
+      <div className="flex flex-wrap items-center gap-2 text-[10px]">
+        <span className="text-violet-300 font-medium">Cursor Agent</span>
+        <span className={host === "desktop" ? "text-emerald-400" : "text-amber-400"}>
+          {host === "checking" ? "checking host" : host === "desktop" ? "desktop ACP" : "desktop required"}
+        </span>
+        {probe && <span className={probe.found ? "text-gray-500" : "text-red-400"}>{probe.found ? probe.path : "CLI not found"}</span>}
+        <button type="button" className="ml-auto h-6 px-2 rounded border border-border text-gray-400" onClick={() => void check()}>
+          Check CLI
         </button>
       </div>
-
-      <p className="text-[10px] text-gray-600 leading-snug">
-        Cursor runs locally through <code>agent acp</code>. PATH and ~/.local/bin are resolved by the
-        desktop host; commands are launched with argv and no shell.
-      </p>
-      {!isTauriRuntime() && (
-        <p className="text-[10px] text-amber-300/90">
-          Cursor ACP is available in the desktop app. The web host cannot spawn the local process.
-        </p>
+      {host === "web" && (
+        <p className="text-[10px] text-amber-300/90">Cursor starts in the desktop host. Use the app to attach a live agent; this browser remains available for recorded sessions and demos.</p>
       )}
-      {error && <p className="text-[10px] text-red-400 leading-snug">{error}</p>}
-    </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-1">
+        <input
+          className="h-7 bg-[#0c0e14] border border-border rounded px-2 text-[11px] text-gray-300 font-mono"
+          value={saved.executable}
+          onChange={(event) => update({ executable: event.target.value })}
+          placeholder="agent or executable path"
+          aria-label="Cursor executable"
+        />
+        <input
+          className="h-7 bg-[#0c0e14] border border-border rounded px-2 text-[11px] text-gray-300 font-mono"
+          value={saved.cwd}
+          onChange={(event) => update({ cwd: event.target.value })}
+          placeholder="working directory (defaults to workspace)"
+          aria-label="Cursor working directory"
+        />
+      </div>
+      <div className="flex flex-wrap gap-1">
+        <textarea
+          id="cursor-prompt"
+          className="flex-1 min-w-[180px] h-16 bg-[#0c0e14] border border-border rounded p-2 text-[11px] text-gray-200 outline-none focus:border-violet-500"
+          value={prompt}
+          onChange={(event) => setPrompt(event.target.value)}
+          placeholder="Prompt for Cursor Agent"
+        />
+        <div className="flex flex-col gap-1">
+          <select
+            className="h-7 bg-[#0c0e14] border border-border rounded px-1 text-[10px] text-gray-300"
+            value={nodeId}
+            onChange={(event) => setNodeId(event.target.value)}
+            aria-label="Target agent node"
+          >
+            <option value="">Auto node</option>
+            {agents.map((agent) => <option key={agent.id} value={agent.id}>{agent.data.label}</option>)}
+          </select>
+          <input
+            className="h-7 w-36 bg-[#0c0e14] border border-border rounded px-2 text-[10px] text-gray-300 font-mono"
+            value={saved.resumeSessionId}
+            onChange={(event) => update({ resumeSessionId: event.target.value })}
+            placeholder="resume session id"
+            aria-label="Cursor resume session"
+          />
+        </div>
+      </div>
+      {error && <div role="alert" className="text-[10px] text-red-400">{error}</div>}
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          className="h-7 px-3 rounded bg-violet-500/20 text-violet-200 border border-violet-500/40 disabled:opacity-40"
+          disabled={busy || host !== "desktop" || !prompt.trim()}
+          onClick={() => void run()}
+        >
+          {busy ? "Attaching…" : saved.resumeSessionId ? "Resume Cursor" : "Attach Cursor"}
+        </button>
+        <span className="text-[10px] text-gray-600">Tools execute in Cursor after ACP approval. Run `agent login` once in your terminal.</span>
+      </div>
+    </section>
   );
 }

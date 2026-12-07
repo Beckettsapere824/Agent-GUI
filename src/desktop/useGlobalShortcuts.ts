@@ -56,7 +56,7 @@ export function useGlobalShortcuts(opts: {
         return;
       }
 
-      if (!mod && !e.altKey && /^[1-6]$/.test(e.key)) {
+      if (!mod && !e.altKey && /^[1-5]$/.test(e.key)) {
         const def = APP_DEFS.find((a) => a.key === e.key);
         if (def) {
           e.preventDefault();

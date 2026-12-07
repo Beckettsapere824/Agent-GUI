@@ -368,6 +368,9 @@ export function TasksView() {
       {editorOpen && (
         <div className="absolute inset-0 z-[10000] flex items-center justify-center bg-black/60 p-3">
           <form
+            role="dialog"
+            aria-modal="true"
+            aria-label={originalId === undefined ? "Add feature" : `Edit ${originalId}`}
             className="w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-lg border border-border bg-[#12151c] shadow-2xl"
             onSubmit={(e) => {
               e.preventDefault();

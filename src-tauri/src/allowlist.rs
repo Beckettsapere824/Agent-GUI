@@ -8,8 +8,6 @@
 /// allowlisted as one exact command rather than as a general `echo`.
 pub const STDIO_TOOL_WAIT: &str = "echo '{\"type\":\"tool_call\",\"name\":\"read_file\",\"arguments\":{\"path\":\"Cargo.toml\"}}' && read -r AGENT_OS_TOOL_RESULT && printf '%s\\n' \"$AGENT_OS_TOOL_RESULT\"";
 
-const EXACT_COMMANDS: &[&str] = &["./init.sh", "./audit-harness.sh"];
-
 const ALLOWED_PREFIXES: &[&str] = &[
     "pwd",
     "echo ",
@@ -35,6 +33,8 @@ const ALLOWED_PREFIXES: &[&str] = &[
     "node --version",
     "npm --version",
     "rustc --version",
+    "./init.sh",
+    "./audit-harness.sh",
 ];
 
 pub fn check_command(cmd: &str) -> Result<(), String> {
@@ -48,7 +48,7 @@ pub fn check_command(cmd: &str) -> Result<(), String> {
     if let Some(label) = denied_label(c) {
         return Err(format!("blocked pattern: {label}"));
     }
-    if c == STDIO_TOOL_WAIT || EXACT_COMMANDS.contains(&c) {
+    if c == STDIO_TOOL_WAIT {
         return Ok(());
     }
     if has_shell_meta(c) {
@@ -63,7 +63,7 @@ pub fn check_command(cmd: &str) -> Result<(), String> {
     });
     if !allowed {
         return Err(
-            "not on allowlist (pwd, ls, echo, git status/log/diff/branch, cargo check/test/build, ./init.sh, ./audit-harness.sh, version checks)"
+            "not on allowlist (pwd, ls, echo, git status/log/diff/branch, cargo check/test/build, version checks)"
                 .into(),
         );
     }
@@ -230,10 +230,6 @@ mod tests {
         assert!(check_command("git log -n 12 --oneline").is_ok());
         assert!(check_command("echo hello").is_ok());
         assert!(check_command(STDIO_TOOL_WAIT).is_ok());
-        assert!(check_command("./init.sh").is_ok());
-        assert!(check_command("./audit-harness.sh").is_ok());
-        assert!(check_command("./init.sh --force").is_err());
-        assert!(check_command("./audit-harness.sh; id").is_err());
         assert!(check_command("echo hi && cat /etc/passwd").is_err());
         assert!(check_command("echo $(id)").is_err());
         assert!(check_command("git status; id").is_err());

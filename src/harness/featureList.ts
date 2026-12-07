@@ -76,6 +76,9 @@ export function parseFeatureList(text: string): { ok: true; doc: FeatureListFile
   }
   const doc = value as FeatureListFile;
   if (typeof doc.version !== "number") return { ok: false, reason: "feature_list.json needs a numeric version" };
+  if (doc.features.filter((feature) => feature?.status === "in_progress").length > 1) {
+    return { ok: false, reason: "Only one feature can be in_progress" };
+  }
   if (!Array.isArray(doc.features)) return { ok: false, reason: "feature_list.json needs a features array" };
   for (const f of doc.features) {
     if (!f || typeof f !== "object") return { ok: false, reason: "a feature entry is not an object" };
@@ -103,9 +106,6 @@ export function parseFeatureList(text: string): { ok: true; doc: FeatureListFile
         return { ok: false, reason: `feature ${feature.id} depends on missing feature ${dependency}` };
       }
     }
-  }
-  if (doc.features.filter((feature) => feature.status === "in_progress").length > 1) {
-    return { ok: false, reason: "Only one feature can be in_progress" };
   }
   return { ok: true, doc };
 }
@@ -171,8 +171,8 @@ export function saveFeature(
   if (doc.features.some((f) => f.id === id && f.id !== originalId)) {
     return { ok: false, reason: `Feature ID ${id} already exists.` };
   }
-  if (draft.status !== "in_progress" && doc.features.some((f) => f.id !== originalId && f.status === "in_progress")) {
-    return { ok: false, reason: "Another feature is already in_progress. Set it to todo first." };
+  if (draft.status === "in_progress" && doc.features.some((f) => f.id !== originalId && f.status === "in_progress")) {
+    return { ok: false, reason: "Only one feature can be in_progress. Set it to todo first." };
   }
   const copy = JSON.parse(JSON.stringify(doc)) as FeatureListFile;
   const feature = featureFromDraft(draft);

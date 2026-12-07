@@ -115,12 +115,9 @@ export function getDictationTarget(
   root: Document | HTMLElement | null = typeof document === "undefined" ? null : document
 ): HTMLElement | null {
   if (!root) return null;
-  const active = "activeElement" in root
-    ? root.activeElement
-    : root instanceof HTMLElement
-      ? root.ownerDocument.activeElement
-      : null;
-  return isDictationTarget(active) ? active : null;
+  const active = "activeElement" in root ? root.activeElement : null;
+  if (active instanceof HTMLElement && isDictationTarget(active)) return active;
+  return null;
 }
 
 export function isDictationTarget(target: EventTarget | null): target is HTMLElement {

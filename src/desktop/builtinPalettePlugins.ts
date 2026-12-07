@@ -8,9 +8,9 @@ import {
 } from "../domain/profilePair";
 import { useProjectStore } from "../store/projectStore";
 import { focusGrokAttach } from "../runtime/GrokAttach";
+import { focusCursorAttach } from "../runtime/CursorAttach";
 import { useSessionStore } from "../store/sessionStore";
-import { useGraphStore } from "../store/graphStore";
-import { dispatchCursorAttach, ensureHarnessActions, getRegisteredActions } from "./actionRegistry";
+import { ensureHarnessActions, getRegisteredActions } from "./actionRegistry";
 import { LAYOUT_PRESETS, applyLayout } from "./layouts";
 import { registerPalettePlugin } from "./palettePlugins";
 import { APP_DEFS, openAppById } from "./shortcuts";
@@ -96,17 +96,17 @@ export function ensureBuiltinPalettePlugins() {
         group: "Attach",
         label: `Attach: ${p.name}`,
         hint: p.description,
-        keywords: ["attach", "session", "agent", p.kind, p.id, p.name],
+        keywords: ["attach", "session", p.kind, p.id, p.name],
         run: () => {
           openAppById("runtime");
           const store = useSessionStore.getState();
-          if (p.kind === "cursor") {
-            void dispatchCursorAttach();
+          if (p.kind === "grok") {
+            window.setTimeout(() => focusGrokAttach(), 80);
             close();
             return;
           }
-          if (p.kind === "grok") {
-            window.setTimeout(() => focusGrokAttach(), 80);
+          if (p.kind === "cursor") {
+            window.setTimeout(() => focusCursorAttach(), 80);
             close();
             return;
           }
@@ -118,26 +118,6 @@ export function ensureBuiltinPalettePlugins() {
           close();
         },
       })),
-  });
-
-  registerPalettePlugin({
-    id: "cursor-preset",
-    contribute: ({ close }) => {
-      const node = useGraphStore.getState().graph.nodes.find(
-        (item) => item.id === useGraphStore.getState().selectedNodeId && item.kind === "agent"
-      );
-      return [{
-        id: "attach-cursor-preset",
-        group: "Attach",
-        label: "Attach: Cursor",
-        hint: node ? `ACP agent · ${node.data.label}` : "ACP agent · selected or first agent",
-        keywords: ["attach", "cursor", "acp", "agent", node?.data.label ?? ""],
-        run: () => {
-          void dispatchCursorAttach();
-          close();
-        },
-      }];
-    },
   });
 
   registerPalettePlugin({

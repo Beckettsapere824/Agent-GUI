@@ -9,14 +9,14 @@ Newest at top of each section.
 ### Current focus
 
 - **v0.1.0-pre.1 is published** from `ccea00f` with Linux deb, rpm, and AppImage. macOS and Windows workflow runs failed.
-- **v0.2.0-pre.1 is in preparation** as a Linux-first release. R0 documentation/configuration is done; R1 Cursor ACP and R5 release preparation are in progress; R2–R4 and R6–R7 are to do.
-- The ACP SDK dependency is present. Cursor attach still needs its acceptance evidence.
+- **v0.2.0-pre.1 is in preparation.** R0 and the automated CI/browser/Cargo gates are complete; R1 is the only active implementation feature. R2–R4 implementations await desktop acceptance; R5–R7 remain todo.
+- Cursor protocol tests and browser fallback flows pass. Live Cursor CLI attach/restart evidence is still required.
 - Product naming is Agent-GUI. Keep `com.agentos.desktop`, `~/.agent-os`, `agent-os`/`agent_os_lib`, and the `agent-os` executable through R6.
 - R7 owns the identifier and storage migration. It must include upgrade, clean-install, backup, and rollback evidence.
 
 ### Next exact
 
-Continue R1 Cursor ACP attach. Keep R5 metadata/workflow preparation aligned, and do not publish the `v0.2.0-pre.1` draft until R1–R4 acceptance evidence and the Linux build/smoke gate pass.
+Attach a real Cursor ACP session in the desktop host and record prompt, approval/reject, and restart evidence. Then record MCP, voice, and N-agent desktop acceptance before starting R5.
 
 ### Done
 
@@ -26,6 +26,7 @@ Continue R1 Cursor ACP attach. Keep R5 metadata/workflow preparation aligned, an
 - CP23 Tauri hardening.
 - GROK1 and K1–K4 tools, approval, inspect, two-agent handoff, harness sync, stdio stdin.
 - R0 release truth, Agent-GUI naming, compatibility decision, workflows, and signing documentation.
+- Automated CI restoration: isolated browser tests, 79 unit tests, production build, protocol check, locked Cargo tests, and harness audits.
 
 ---
 
@@ -45,6 +46,12 @@ Continue R1 Cursor ACP attach. Keep R5 metadata/workflow preparation aligned, an
 ---
 
 ## Log
+
+### 2026-12-07 — CI restoration and automated acceptance
+
+- Preserved R1–R4 implementation work, repaired Git metadata, isolated E2E from real harness files, added Chromium CI, and fixed Runtime/Tauri/Cargo/feature-editing defects.
+- Verified clean npm install, 79 unit tests, build, Grok protocol, 5 locked Cargo tests, Playwright E2E, 18 harness checks, no-stub, and source checksum integrity.
+- R1 remains active; live Cursor and R2–R4 desktop evidence plus R5 Linux bundle/smoke remain.
 
 ### 2026-12-07 — R0 documentation and release planning
 

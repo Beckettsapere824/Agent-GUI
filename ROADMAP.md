@@ -15,7 +15,7 @@ Acceptance criteria and evidence live in [feature_list.json](./feature_list.json
 | **R2** | To do | R0, K2, R1 | MCP stdio tools with the same approval, inspect, and harness path |
 | **R3** | To do | R0, K2, R1 | Voice-first control with keyboard fallback |
 | **R4** | To do | R0, K4, R1, R2 | N-agent ownership, queues, and resume from harness files |
-| **R5** | In progress | R0–R4 | Linux `v0.2.0-pre.1` bundles, smoke gate, optional signatures, draft prerelease |
+| **R5** | To do | R0–R4 | Linux `v0.2.0-pre.1` bundles, smoke gate, optional signatures, draft prerelease |
 | **R6** | To do | R5 | Post-tag asset verification and clean-install launch evidence |
 | **R7** | To do | R0, R6 | Compatibility-preserving identifier and storage migration |
 

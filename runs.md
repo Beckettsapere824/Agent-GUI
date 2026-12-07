@@ -4,6 +4,14 @@ Newest at top.
 
 ---
 
+### 2026-12-07 — CI restoration and acceptance gates
+- **Feature:** R1–R4 verification and R5 gate preparation
+- **Outcome:** automated gates completed; live desktop acceptance remains
+- **What advanced:** Preserved interrupted implementation work, repaired Git metadata, isolated Playwright from Vitest and real harness files, added browser CI evidence, and fixed Runtime, feature-editing, Tauri permission, and Cargo compile failures.
+- **Verification:** clean `npm ci`; 79 unit tests; production build; Grok protocol check; `cargo test --locked` (5 tests); Playwright E2E with 1440px/720px screenshots; harness audit 18/18; no-stub gate; `git diff --check`; source harness checksums unchanged.
+- **Handoff quality:** clean
+- **Notes:** R1 remains the only `in_progress` row. Live Cursor attach/restart, MCP/voice desktop evidence, and the R5 Linux bundle/smoke/tag run remain. No commit or push was created.
+
 ### 2026-12-07 — R0 documentation and release planning
 - **Feature:** R0
 - **Outcome:** completed

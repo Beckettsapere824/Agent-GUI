@@ -1,8 +1,9 @@
 import type { NormalizedEvent } from "../runtime/transcript";
 import { useGraphStore } from "../store/graphStore";
 import { commitHandoff, requestHandoffApproval } from "./handoff";
-import { DEFAULT_HANDOFF_SUMMARY, ownershipCardFields, type HandoffCard } from "./handoffModel";
 import { useOwnershipStore } from "../store/ownershipStore";
+import { ownershipCardFields } from "./handoffModel";
+import { DEFAULT_HANDOFF_SUMMARY, type HandoffCard } from "./handoffModel";
 
 export interface HandoffLoopOptions {
   sessionId: string;
@@ -83,6 +84,14 @@ export async function runHandoffLoop(
   );
 
   const status = decision === "approve" ? "accepted" : decision === "reject" ? "rejected" : "cancelled";
+  if (status === "accepted") {
+    const queued = useOwnershipStore.getState().enqueue(to.id);
+    if (!queued.ok) {
+      opts.onEvents([{ kind: "error", label: "handoff", detail: queued.error, nodeId: to.id }]);
+      return "error";
+    }
+    useOwnershipStore.getState().delegate(from.id, to.id);
+  }
   const card: HandoffCard = {
     fromNodeId: from.id,
     toNodeId: to.id,
@@ -94,40 +103,6 @@ export async function runHandoffLoop(
     ownerNodeId: status === "accepted" ? to.id : "",
     ...ownershipCardFields(useOwnershipStore.getState().ownership),
   };
-  if (status === "accepted") {
-    const ownershipStore = useOwnershipStore.getState();
-    const currentOwner = ownershipStore.currentOwner();
-    if (currentOwner && currentOwner !== from.id) {
-      opts.onEvents([{
-        kind: "error",
-        label: "handoff",
-        detail: `${currentOwner} owns this handoff. Ownership did not move.`,
-        nodeId: currentOwner,
-        step: { input: summary, output: "Ownership did not move.", targetNodeId: currentOwner },
-      }]);
-      return "error";
-    }
-    if (!currentOwner) {
-      ownershipStore.replaceOwnership({
-        ownerNodeId: from.id,
-        queuedNodeIds: [],
-        history: [],
-        updatedAt: "",
-      });
-    }
-    const result = ownershipStore.delegate(from.id, to.id);
-    if (!result.ok) {
-      opts.onEvents([{
-        kind: "error",
-        label: "handoff",
-        detail: result.error,
-        nodeId: to.id,
-        step: { input: summary, output: result.error, targetNodeId: to.id },
-      }]);
-      return "error";
-    }
-    Object.assign(card, ownershipCardFields(ownershipStore.ownership));
-  }
 
   const output =
     status === "accepted"

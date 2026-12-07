@@ -73,9 +73,9 @@ export const ATTACH_PRESETS: AttachPreset[] = [
     suggestedProfileId: "research",
   },
   {
-    id: "cursor-acp",
-    name: "Cursor ACP",
-    description: "Focus the desktop Cursor ACP bar. Probes the executable before launching `agent acp`.",
+    id: "cursor-agent",
+    name: "Cursor Agent",
+    description: "Attach the local Cursor CLI over ACP with approval and inspect",
     kind: "cursor",
     suggestedProfileId: "coding",
   },

@@ -2,7 +2,7 @@ import type { ActivityEvent, ActivityKind } from "../store/activityStore";
 import { useActivityStore } from "../store/activityStore";
 import { useGraphStore } from "../store/graphStore";
 import { getPlatform } from "../platform";
-import { applyHandoffToGraph, ownershipCardFields, ownershipFromCard, type HandoffCard } from "../agent/handoffModel";
+import { applyHandoffToGraph, ownershipFromCard, ownershipSnapshot, type HandoffCard } from "../agent/handoffModel";
 import { useOwnershipStore } from "../store/ownershipStore";
 import {
   mergeSteps,
@@ -36,6 +36,9 @@ function eventToStep(event: ActivityEvent): TraceStep | null {
 }
 
 function cardToState(card: HandoffCard): AgentHandoffState {
+  const ownership = card.owners || card.queuedNodeIds || card.history || card.updatedAt
+    ? ownershipFromCard(card)
+    : useOwnershipStore.getState().ownership;
   return {
     from: card.fromNodeId,
     to: card.toNodeId,
@@ -45,7 +48,7 @@ function cardToState(card: HandoffCard): AgentHandoffState {
     status: card.status,
     session: card.sessionId,
     owner: card.ownerNodeId,
-    ownership: ownershipFromCard(card),
+    ownership,
   };
 }
 
@@ -89,7 +92,13 @@ export function scheduleTracePersist(): void {
 
 /** Record a settled handoff in session-handoff.md and prepend runs.md. */
 export function persistHandoffCard(card: HandoffCard): Promise<void> {
-  void useOwnershipStore.getState().persistFromCard(card).catch(() => undefined);
+  if (card.status === "accepted") {
+    const current = useOwnershipStore.getState().ownership;
+    const next = card.owners || card.queuedNodeIds || card.history || card.updatedAt
+      ? ownershipFromCard(card)
+      : { ...current, ownerNodeId: card.ownerNodeId || card.toNodeId };
+    useOwnershipStore.getState().replaceOwnership(next);
+  }
   return enqueueHarnessWrite(async () => {
     const current = await readText("session-handoff.md");
     if (current == null) return;
@@ -99,7 +108,8 @@ export function persistHandoffCard(card: HandoffCard): Promise<void> {
       .events.map(eventToStep)
       .filter((s): s is TraceStep => !!s);
     const steps = mergeSteps(fresh, parsed.steps);
-    const next = patchSessionHandoff(current, cardToState(card), steps);
+    const state = cardToState(card);
+    const next = patchSessionHandoff(current, state, steps);
     const platform = await getPlatform();
     await platform.writeHarnessFile("session-handoff.md", next);
 
@@ -133,7 +143,6 @@ export async function restoreHarnessTrace(): Promise<void> {
   const text = await readText("session-handoff.md");
   if (text == null) return;
   const parsed = parseSessionHandoff(text);
-  useOwnershipStore.getState().loadFromSessionHandoff(text);
 
   if (useActivityStore.getState().events.length === 0 && parsed.steps.length > 0) {
     const restored: ActivityEvent[] = parsed.steps.map((step, index) => {
@@ -159,6 +168,7 @@ export async function restoreHarnessTrace(): Promise<void> {
 
   if (!parsed.handoffPresent) return;
   if (parsed.handoff.status === "none" && !parsed.handoff.from) return;
+  useOwnershipStore.getState().loadFromSessionHandoff(text);
   const card: HandoffCard = {
     fromNodeId: parsed.handoff.from,
     toNodeId: parsed.handoff.to,
@@ -168,11 +178,13 @@ export async function restoreHarnessTrace(): Promise<void> {
     status: parsed.handoff.status === "none" ? "cancelled" : parsed.handoff.status,
     sessionId: parsed.handoff.session,
     ownerNodeId: parsed.handoff.status === "accepted" ? parsed.handoff.owner || parsed.handoff.to : "",
-    ...ownershipCardFields(useOwnershipStore.getState().ownership),
+    ...(parsed.handoff.ownership ? {
+      owners: ownershipSnapshot(parsed.handoff.ownership).owners,
+      queuedNodeIds: parsed.handoff.ownership.queuedNodeIds,
+      history: parsed.handoff.ownership.history,
+      updatedAt: parsed.handoff.ownership.updatedAt,
+    } : {}),
   };
-  if (parsed.handoff.status !== "accepted") {
-    Object.assign(card, { owners: undefined, queuedNodeIds: undefined, history: undefined, updatedAt: undefined });
-  }
   const current = useGraphStore.getState().graph;
   const next = applyHandoffToGraph(current, card);
   if (next !== current) useGraphStore.getState().replaceGraph(next);

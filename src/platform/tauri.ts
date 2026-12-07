@@ -2,20 +2,19 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
   DirEntry,
-  ExecutableProbe,
   FileMeta,
   FsWatchEvent,
   HostInfo,
-  McpProbeResult,
-  McpServerConfig,
-  McpToolInfo,
   Platform,
   RunCommandResult,
-  StartProcessOptions,
   StdioEnd,
   StdioLine,
   XaiHostResult,
   XaiKeyLocation,
+  ProcessLine,
+  ProcessEnd,
+  ExecutableProbe,
+  McpToolInfo,
 } from "./types";
 import { checkCommand } from "./allowlist";
 import { classifyNativeWatchKind, nativeWatchEventKind } from "./watchMode";
@@ -95,60 +94,56 @@ export const tauriPlatform: Platform = {
     await invoke("kill_stream_command", { sessionId });
   },
 
-  async probeExecutable(executable: string): Promise<ExecutableProbe> {
-    return invoke<ExecutableProbe>("probe_executable", { executable });
+  async probeExecutable(name: string): Promise<ExecutableProbe> {
+    return invoke<ExecutableProbe>("probe_executable", { name });
   },
 
-  async startProcess(
-    options: StartProcessOptions,
-    onLine: (event: StdioLine) => void,
-    onEnd: (event: StdioEnd) => void
-  ): Promise<() => void> {
+  async startProcess(args): Promise<() => void> {
     const unsubs: UnlistenFn[] = [];
     unsubs.push(
-      await listen<StdioLine>("agent-os://process-line", (event) => {
-        if (event.payload?.sessionId === options.sessionId) onLine(event.payload);
+      await listen<ProcessLine>("agent-gui://process-line", (event) => {
+        if (event.payload?.sessionId === args.sessionId) args.onLine(event.payload);
       })
     );
     unsubs.push(
-      await listen<StdioEnd>("agent-os://process-end", (event) => {
-        if (event.payload?.sessionId === options.sessionId) onEnd(event.payload);
+      await listen<ProcessEnd>("agent-gui://process-end", (event) => {
+        if (event.payload?.sessionId === args.sessionId) args.onEnd(event.payload);
       })
     );
     await invoke("start_process", {
-      sessionId: options.sessionId,
-      executable: options.executable,
-      args: options.args,
-      cwd: options.cwd ?? null,
+      sessionId: args.sessionId,
+      executable: args.executable,
+      args: args.args,
+      cwd: args.cwd ?? null,
     });
     return () => {
-      for (const unsubscribe of unsubs) void unsubscribe();
-      void invoke("stop_process", { sessionId: options.sessionId }).catch(() => undefined);
+      for (const unsub of unsubs) void unsub();
     };
   },
 
-  async writeProcessStdin(sessionId: string, text: string): Promise<void> {
-    await invoke("write_process_stdin", { sessionId, text });
+  async writeProcessStdin(sessionId: string, line: string): Promise<void> {
+    await invoke("write_process_stdin", { sessionId, line });
   },
 
   async stopProcess(sessionId: string): Promise<void> {
-    await invoke("stop_process", { sessionId });
+    await invoke("stop_process", { sessionId }).catch(() => undefined);
   },
 
-  async mcpProbe(server: McpServerConfig): Promise<McpProbeResult> {
-    return invoke<McpProbeResult>("mcp_probe", { command: server.command, args: server.args });
+  async mcpProbe(executable: string): Promise<boolean> {
+    return invoke<boolean>("mcp_probe", { executable });
   },
 
-  async mcpListTools(server: McpServerConfig): Promise<McpToolInfo[]> {
-    return invoke<McpToolInfo[]>("mcp_list_tools", { command: server.command, args: server.args });
+  async mcpListTools(executable: string, args: string[], cwd?: string): Promise<McpToolInfo[]> {
+    return invoke<McpToolInfo[]>("mcp_list_tools", { executable, args, cwd: cwd ?? null });
   },
 
-  async mcpCallTool(server: McpServerConfig, name: string, arguments_: Record<string, unknown>): Promise<unknown> {
+  async mcpCallTool(executable: string, args: string[], cwd: string | undefined, name: string, argsObject: Record<string, unknown>): Promise<unknown> {
     return invoke<unknown>("mcp_call_tool", {
-      command: server.command,
-      args: server.args,
+      executable,
+      args,
+      cwd: cwd ?? null,
       name,
-      arguments: arguments_,
+      arguments: argsObject,
     });
   },
 
