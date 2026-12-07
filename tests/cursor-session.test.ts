@@ -268,6 +268,7 @@ describe("CursorSession mocked ACP lifecycle", () => {
     handle.stop();
     await pending;
     expect(response).toEqual({ outcome: { outcome: "cancelled" } });
+    await eventually(() => acp.calls.some((call) => call.method === "cancel"));
     expect(acp.calls).toContainEqual({
       method: "cancel",
       params: { sessionId: "new-session" },

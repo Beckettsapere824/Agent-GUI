@@ -140,7 +140,9 @@ function isReadonlyTarget(target: HTMLElement): boolean {
   if (target.matches("input, textarea")) {
     return target.hasAttribute("readonly") || target.hasAttribute("disabled");
   }
-  if (target.closest("[aria-disabled='true'],[inert],[contenteditable='false']")) return true;
+  if (target.closest("[inert]")) return true;
+  if (target.closest("[aria-disabled='true']")) return true;
+  if (target.closest("[contenteditable='false']")) return true;
   return target.getAttribute("aria-readonly") === "true";
 }
 
