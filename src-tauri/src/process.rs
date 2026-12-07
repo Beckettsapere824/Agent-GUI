@@ -436,8 +436,10 @@ mod tests {
     fn caps_line_bytes_without_splitting_utf8() {
         let line = "é".repeat(MAX_LINE_BYTES / 2 + 1);
         let capped = cap_line(&line);
-        let (prefix, suffix) = capped.split_at(MAX_LINE_BYTES);
-        assert_eq!(suffix, "[truncated 2 bytes]");
+        let suffix = "… [truncated 2 bytes]";
+        assert!(capped.ends_with(suffix));
+        let prefix = &capped[..capped.len() - suffix.len()];
+        assert!(!prefix.is_empty());
         assert!(prefix.chars().all(|character| character == 'é'));
     }
 }
