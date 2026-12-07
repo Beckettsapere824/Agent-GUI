@@ -1,12 +1,12 @@
-# EXIT_CRITERIA.md — Measurable bars for Agent-GUI
+# EXIT_CRITERIA.md — Measurable bars for AgentPanel
 
 Updated: 2026-12-07
 
-Product bars for **Agent-GUI** (not the upstream agent-harness eval packs).
+Product bars for **AgentPanel** (not the upstream agent-harness eval packs).
 
 ## Thesis
 
-The desktop is ready when a developer can open Agent-GUI, load a project (graph + harness + links + profile/layout), attach a local agent session, approve consequential actions, and resume work from repository files without chat history.
+The desktop is ready when a developer can open AgentPanel, load a project (graph + harness + links + profile/layout), attach a local agent session, approve consequential actions, and resume work from repository files without chat history.
 
 ## Product bars
 
@@ -30,7 +30,7 @@ The desktop is ready when a developer can open Agent-GUI, load a project (graph 
 
 | ID | Bar | Status |
 |----|-----|--------|
-| **R0** | Release truth, Agent-GUI naming, compatibility decision, workflows, signing docs | Met — 2026-12-07 |
+| **R0** | Release truth, AgentPanel naming, compatibility decision, workflows, signing docs | Met — 2026-12-07 |
 | **R1** | Cursor ACP attach, prompt/update, approval, restart, tests, desktop smoke | In progress |
 | **R2** | MCP stdio server lifecycle, tool visibility, approval, inspect, harness log, failure smoke | To do |
 | **R3** | Voice default, hold-to-speak, spoken GUI verbs, keyboard and permission fallback | To do |

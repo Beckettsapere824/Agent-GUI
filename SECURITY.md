@@ -1,6 +1,6 @@
 # Security
 
-Agent OS runs on your machine as your user. It is not a remote sandbox and it does not apply another product's VM limits.
+AgentPanel runs on your machine as your user. It is not a remote sandbox and it does not apply another product's VM limits.
 
 ## API keys
 

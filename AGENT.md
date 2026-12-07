@@ -1,6 +1,6 @@
 # AGENT.md — Operating Contract for Any Agent
 
-This file is the **entry point**. Any coding agent working in **Agent-GUI** must read it first.
+This file is the **entry point**. Any coding agent working in **AgentPanel** must read it first.
 
 **Read order:** `AGENT.md` → `MEMORY.md` → `docs/HARNESS_LESSONS.md` (skim) → `feature_list.json` → `progress.md` → `session-handoff.md` / `runs.md` → run `./init.sh`.
 
@@ -10,13 +10,13 @@ Portable harness pattern from [agent-harness](https://github.com/Beckettsapere82
 
 ## Mission
 
-Build **Agent-GUI**: a production desktop control panel (Tauri 2 + React) for attaching general local agents, seeing and approving their actions, and resuming work from graph and harness files.
+Build **AgentPanel**: a production desktop control panel (Tauri 2 + React) for attaching general local agents, seeing and approving their actions, and resuming work from graph and harness files.
 
 ---
 
 ## Startup Workflow (mandatory)
 
-1. Confirm repo context (`Agent-GUI`) and current branch/tag.
+1. Confirm repo context (`AgentPanel`) and current branch/tag.
 2. Read this file completely.
 3. Read `MEMORY.md`.
 4. Skim `docs/HARNESS_LESSONS.md`, `docs/EXIT_CRITERIA.md`, and `docs/RELEASE.md`.

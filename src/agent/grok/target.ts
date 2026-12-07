@@ -58,7 +58,7 @@ export function grokTurnInput(
     .map((n) => n.data.label);
 
   const system = [
-    "You are one agent node in a local multi-agent graph (Agent OS).",
+    "You are one agent node in a local multi-agent graph (AgentPanel).",
     node ? `Your node label is "${node.data.label}".` : "No graph node is bound to this turn.",
     siblings.length
       ? `Other agents on the graph: ${siblings.join(", ")}.`

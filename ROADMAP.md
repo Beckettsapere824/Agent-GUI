@@ -1,4 +1,4 @@
-# Agent-GUI — Roadmap
+# AgentPanel — Roadmap
 
 The shell is for general local agents. The long-term goal is thorough functional visualization: if an operation can be seen and clicked, it should not hide behind a terminal or a chat transcript. Graph and harness files stay one system of record. Grok stays an optional runtime on a graph node.
 
@@ -43,7 +43,7 @@ R5 builds the Linux-first prerelease and verifies the executable and deb/rpm/App
 
 ## Naming and compatibility
 
-The product is **Agent-GUI**. “Agent OS” is retained only where changing a name would break compatibility:
+The product is **AgentPanel**. “Agent OS” is retained only where changing a name would break compatibility:
 
 - `com.agentos.desktop` preserves the Tauri app identity and data location.
 - `~/.agent-os` preserves the desktop API-key file.

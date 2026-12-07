@@ -11,7 +11,7 @@ export function Taskbar() {
           A
         </div>
         <span className="text-[11px] text-gray-400 font-medium tracking-wide hidden sm:inline">
-          Agent-GUI
+          AgentPanel
         </span>
       </div>
 

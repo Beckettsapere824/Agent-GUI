@@ -1,16 +1,16 @@
 {
   "version": 1,
-  "description": "Structured feature list for Agent-GUI. One implementation feature at a time; release preparation may run alongside it. Evidence required before status=done.",
+  "description": "Structured feature list for AgentPanel. One implementation feature at a time; release preparation may run alongside it. Evidence required before status=done.",
   "features": [
     {
       "id": "H001",
-      "title": "Land portable agent-harness core in Agent-GUI",
+      "title": "Land portable agent-harness core in AgentPanel",
       "status": "done",
       "priority": 1,
       "depends_on": [],
       "definition_of_done": [
         "AGENT.md, MEMORY.md, feature_list.json, progress.md, session-handoff.md, runs.md, init.sh, audit-harness.sh, .grok/README.md exist",
-        "Mission adapted for Agent-GUI",
+        "Mission adapted for AgentPanel",
         "agent-harness upstream left unmodified"
       ],
       "evidence": "2026-11-12 initial transplant; 2026-11-21 re-sync hardening docs",
@@ -18,7 +18,7 @@
     },
     {
       "id": "H003",
-      "title": "Sync agent-harness Phase 1/2 hardening docs into Agent-GUI",
+      "title": "Sync agent-harness Phase 1/2 hardening docs into AgentPanel",
       "status": "done",
       "priority": 2,
       "depends_on": ["H001"],
@@ -33,7 +33,7 @@
     },
     {
       "id": "CP0-21",
-      "title": "Agent-GUI shell through CP21",
+      "title": "AgentPanel shell through CP21",
       "status": "done",
       "priority": 3,
       "depends_on": [],
@@ -173,7 +173,7 @@
       "depends_on": ["CP23"],
       "definition_of_done": [
         "Docs record v0.1.0-pre.1 at ccea00f with Linux bundles and failed macOS/Windows workflows",
-        "Docs and package metadata use Agent-GUI; no unbuilt feature is described as shipped",
+        "Docs and package metadata use AgentPanel; no unbuilt feature is described as shipped",
         "Docs retain com.agentos.desktop and ~/.agent-os for compatibility and explain the future identifier/key-directory migration",
         "R1–R7 have dependencies and acceptance/evidence requirements",
         "docs/SIGNING.md documents optional minisign/GPG secrets, verification, and rotation",
@@ -273,7 +273,7 @@
       "definition_of_done": [
         "The draft prerelease is inspected before publication; publication is a separate maintainer action",
         "Published Linux assets match the tested build and any configured signatures verify",
-        "A clean Linux install launches Agent-GUI and exercises attach, approval, and harness persistence",
+        "A clean Linux install launches AgentPanel and exercises attach, approval, and harness persistence",
         "Release workflow results and asset names are recorded in runs.md and session-handoff.md",
         "Any failed or experimental platform result is stated in the release notes"
       ],

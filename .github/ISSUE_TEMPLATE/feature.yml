@@ -1,5 +1,5 @@
 name: Feature
-description: A change to the local Agent OS shell
+description: A change to the local AgentPanel shell
 labels: []
 body:
   - type: textarea

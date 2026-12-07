@@ -1,4 +1,4 @@
-# Agent-GUI
+# AgentPanel
 
 A local desktop for watching and approving general agents. The harness files in the repo are the system of record.
 
@@ -7,7 +7,7 @@ A local desktop for watching and approving general agents. The harness files in 
 [![Node.js 22](https://img.shields.io/badge/node-22-339933)](https://nodejs.org/)
 [![Tauri 2](https://img.shields.io/badge/Tauri-2-FFC131)](https://v2.tauri.app/)
 
-Agent-GUI is a control panel for local agents. Attach a session, see its steps, approve actions that can change files or run commands, and keep the record in Markdown and JSON that Git can track. The graph maps agents, tools, files, and ownership. Grok is an optional runtime on a graph node.
+AgentPanel is a control panel for local agents. Attach a session, see its steps, approve actions that can change files or run commands, and keep the record in Markdown and JSON that Git can track. The graph maps agents, tools, files, and ownership. Grok is an optional runtime on a graph node.
 
 The verified public baseline is **v0.1.0-pre.1**, published from `ccea00f` with Linux deb, rpm, and AppImage assets. Its macOS and Windows workflow runs failed. **v0.2.0-pre.1 is in preparation** for a Linux-first release; Cursor ACP, MCP stdio, voice control, and N-agent ownership are not claimed as shipped until their acceptance evidence is recorded.
 
@@ -49,7 +49,7 @@ The launch train is tracked as R0–R7 in [ROADMAP.md](./ROADMAP.md) and [featur
 
 | ID | Status | Scope |
 | --- | --- | --- |
-| **R0** | Done | Release truth, Agent-GUI naming, compatibility decision, workflows, signing docs |
+| **R0** | Done | Release truth, AgentPanel naming, compatibility decision, workflows, signing docs |
 | **R1** | In progress | Cursor ACP attach through the existing Runtime, Inspect, and approval surfaces |
 | **R2** | To do | MCP stdio client with shared approval, inspect, and harness logging |
 | **R3** | To do | Voice-first control with keyboard fallback |
@@ -62,7 +62,7 @@ The ACP SDK is declared in `package.json`; that dependency alone does not establ
 
 ## Naming and compatibility
 
-The product name is **Agent-GUI**. The earlier “Agent OS” label described a broader product than this control panel.
+The product name is **AgentPanel**. The earlier “Agent OS” label described a broader product than this control panel. The GitHub repository remains `Beckettsapere824/Agent-GUI`.
 
 For `v0.2.0-pre.1`, these legacy names remain intentionally:
 
@@ -136,7 +136,7 @@ Node.js 22 is what CI uses. Rust is required only for the desktop shell ([Tauri 
 
 ```bash
 git clone https://github.com/Beckettsapere824/Agent-GUI.git
-cd Agent-GUI
+cd AgentPanel
 npm ci
 npm test
 npm run dev
@@ -206,7 +206,7 @@ Full notes: [docs/GROK.md](./docs/GROK.md). Permissions: [SECURITY.md](./SECURIT
 
 ## Relation to agent-harness
 
-[agent-harness](https://github.com/Beckettsapere824/agent-harness) is the sibling operating harness: the contract, memory, and gates an agent follows while working a repo. Agent-GUI vendors that pattern at the repo root so work here can resume from files.
+[agent-harness](https://github.com/Beckettsapere824/agent-harness) is the sibling operating harness: the contract, memory, and gates an agent follows while working a repo. AgentPanel vendors that pattern at the repo root so work here can resume from files.
 
 That root harness is separate from the visual harness in the app (`src/harness`). Upstream agent-harness stays read-only.
 

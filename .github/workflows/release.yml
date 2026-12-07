@@ -185,7 +185,7 @@ jobs:
             prerelease=true
           fi
           cat > release-notes.md <<'EOF'
-          Agent-GUI prerelease. Linux deb, rpm, and AppImage are the verified release assets.
+          AgentPanel prerelease. Linux deb, rpm, and AppImage are the verified release assets.
           See CHANGELOG.md for completed and pending work. macOS and Windows builds are experimental.
           Builds are unsigned unless .minisig or .asc signatures are attached. No auto-update or crash telemetry.
           This is not an official xAI product.
@@ -195,11 +195,11 @@ jobs:
               echo "Refusing to modify published release $TAG" >&2
               exit 1
             fi
-            gh release edit "$TAG" --title "Agent-GUI $TAG" --notes-file release-notes.md --draft --prerelease="$prerelease"
+            gh release edit "$TAG" --title "AgentPanel $TAG" --notes-file release-notes.md --draft --prerelease="$prerelease"
           else
             # A failed lookup may be a missing release or an API error. Creation is
             # safe in both cases: an existing release makes this command fail.
-            gh release create "$TAG" --verify-tag --draft --title "Agent-GUI $TAG" \
+            gh release create "$TAG" --verify-tag --draft --title "AgentPanel $TAG" \
               --notes-file release-notes.md --prerelease="$prerelease" release-assets/*
           fi
           gh release upload "$TAG" release-assets/* --clobber

@@ -2,7 +2,7 @@
 
 Newest classes at the **top**. **This file is binding for agents.**
 
-Portable lessons adapted from [agent-harness](https://github.com/Beckettsapere824/agent-harness) (read-only upstream). Product-specific notes live under Agent-GUI.
+Portable lessons adapted from [agent-harness](https://github.com/Beckettsapere824/agent-harness) (read-only upstream). Product-specific notes live under AgentPanel.
 
 ---
 
@@ -54,7 +54,7 @@ Portable lessons adapted from [agent-harness](https://github.com/Beckettsapere82
 1. **README lagged the roadmap** — Public README still said CP1 while CP22 was done. Mitigation: README status tracks ROADMAP, and Grok claims stay inside what `src/agent/grok/` actually does.
 2. **A Grok key must not be required to boot** — Missing `XAI_API_KEY` is an error event, not an exception, and the key is never committed.
 
-### 2026-11-21 — Agent-GUI product
+### 2026-11-21 — AgentPanel product
 
 1. **Link table not in snapshot** — Graph↔harness binds were runtime-only and vanished on reload. Mitigation: CP22 `ProjectSnapshot.links` + profile pair export.
 2. **workspaceStore name collision** — Files panel expected FS API; profile/layout store overwrote it. Mitigation: single store with both FS + chrome fields.

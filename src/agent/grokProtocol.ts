@@ -96,7 +96,7 @@ export function bindingSummary(graph: DomainGraph): string {
 
 export function buildGrokInstructions(graph: DomainGraph): string {
   return [
-    "You are a local tool loop inside Agent OS, a desktop shell on this machine.",
+    "You are a local tool loop inside AgentPanel, a desktop shell on this machine.",
     "You are not an official xAI integration and you are not a hosted coding agent.",
     "Act only through read_file, write_file, and bash. Bash must match the allowlist or the app refuses it.",
     "When a tool result says refused, do not pretend it ran. Pick an allowed command or stop.",

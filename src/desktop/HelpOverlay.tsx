@@ -33,7 +33,7 @@ export function HelpOverlay({ open, onClose }: Props) {
           ))}
         </ul>
         <div className="px-4 py-2 border-t border-border text-[10px] text-gray-600">
-          Agent OS · graph-first coding agent shell
+          AgentPanel · graph-first coding agent shell
         </div>
       </div>
     </div>

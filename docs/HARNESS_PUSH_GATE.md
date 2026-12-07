@@ -19,7 +19,7 @@ Adapted from agent-harness (read-only upstream).
 - `PLACEHOLDER` / `PLACEHOLDER_WILL_FAIL` / `SEE_LOCAL_FILE` / `TODO_STUB`
 - Empty or under ~80 characters for paths the agent just claimed to implement fully
 
-## Critical paths (Agent-GUI)
+## Critical paths (AgentPanel)
 
 - `AGENT.md`, `feature_list.json`, `src/**`, `docs/**`, `tools/**`
 - Any file the current feature's definition_of_done names

@@ -10,7 +10,7 @@ import {
 } from "./config";
 
 /**
- * Grok as an Agent OS session on one graph node.
+ * Grok as an AgentPanel session on one graph node.
  * Missing key, model, or prompt emits an error and does not call the network.
  * When those are set, a short multi-turn loop runs. Tool calls wait for approval
  * and then use the same executor as a selected tool node.

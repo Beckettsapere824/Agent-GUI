@@ -1,6 +1,6 @@
 # Contributing
 
-Agent OS is an independent MIT project. It is not an official xAI or Grok product, and it is not a client of Grok Bot or Grok Build.
+AgentPanel is an independent MIT project. It is not an official xAI or Grok product, and it is not a client of Grok Bot or Grok Build.
 
 Participation is covered by [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md). Report conduct issues to beckett114191@gmail.com.
 

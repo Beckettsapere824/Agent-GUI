@@ -1,5 +1,5 @@
 name: Bug
-description: Something in Agent OS broke
+description: Something in AgentPanel broke
 labels: []
 body:
   - type: textarea

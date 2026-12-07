@@ -18,7 +18,7 @@ export const GROK_KEY_MISSING =
   "No XAI_API_KEY. In dev, set VITE_XAI_API_KEY or paste a key. In the packaged app, set XAI_API_KEY for the process or put one line in ~/.agent-os/xai_api_key. This run does not call api.x.ai.";
 
 export const GROK_MODEL_MISSING =
-  "Enter a model id from the Grok console (console.x.ai). Ids change, so Agent OS does not ship a default.";
+  "Enter a model id from the Grok console (console.x.ai). Ids change, so AgentPanel does not ship a default.";
 
 export const GROK_PROMPT_MISSING = "Write a prompt for this Grok turn.";
 

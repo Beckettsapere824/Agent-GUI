@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Agent-GUI",
+  "productName": "AgentPanel",
   "version": "0.2.0-pre.1",
   "identifier": "com.agentos.desktop",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Agent-GUI",
+        "title": "AgentPanel",
         "width": 1400,
         "height": 900,
         "resizable": true,

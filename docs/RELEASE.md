@@ -77,7 +77,7 @@ The Linux asset set contains the deb, rpm, AppImage, any `.minisig`/`.asc` signa
 Complete R1–R4 acceptance evidence and the R5 Linux gate first. Keep the package, Tauri, Cargo, and tag versions aligned at `0.2.0-pre.1`.
 
 ```bash
-git tag -a v0.2.0-pre.1 -m "Agent-GUI v0.2.0-pre.1"
+git tag -a v0.2.0-pre.1 -m "AgentPanel v0.2.0-pre.1"
 git push origin v0.2.0-pre.1
 ```
 

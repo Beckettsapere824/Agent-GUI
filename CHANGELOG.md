@@ -13,7 +13,7 @@ User-visible changes. Versions follow `package.json`, `src-tauri/tauri.conf.json
 
 ### Changed
 
-- Product naming is Agent-GUI in package metadata, Tauri metadata, and documentation.
+- Product name is AgentPanel in the window title, interface, ACP client identity, release notes, and documentation. The repository URL and compatibility identifiers remain unchanged.
 - Package, Tauri, and Cargo versions are `0.2.0-pre.1`.
 - `com.agentos.desktop`, `~/.agent-os`, and the Rust/executable names remain for compatibility. R7 covers their migration.
 
@@ -32,7 +32,7 @@ Published from `ccea00f`.
 
 - Linux deb, rpm, and AppImage assets were published.
 - macOS and Windows workflow runs failed; no assets from those runs are claimed.
-- The release established the Agent-GUI control-panel baseline: graph, harness files, approval-gated tools, inspect, two-agent handoff, stdio stdin, and the optional Grok runtime.
+- The release established the AgentPanel control-panel baseline: graph, harness files, approval-gated tools, inspect, two-agent handoff, stdio stdin, and the optional Grok runtime.
 
 ## 0.1.0
 

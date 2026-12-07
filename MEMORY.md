@@ -11,7 +11,7 @@ Newest at top of each section.
 - **v0.1.0-pre.1 is published** from `ccea00f` with Linux deb, rpm, and AppImage. macOS and Windows workflow runs failed.
 - **v0.2.0-pre.1 is in preparation.** R0 and the automated CI/browser/Cargo gates are complete; R1 is the only active implementation feature. R2–R4 implementations await desktop acceptance; R5–R7 remain todo.
 - Cursor protocol tests and browser fallback flows pass. Live Cursor CLI attach/restart evidence is still required.
-- Product naming is Agent-GUI. Keep `com.agentos.desktop`, `~/.agent-os`, `agent-os`/`agent_os_lib`, and the `agent-os` executable through R6.
+- Product naming is AgentPanel. Keep `com.agentos.desktop`, `~/.agent-os`, `agent-os`/`agent_os_lib`, and the `agent-os` executable through R6.
 - R7 owns the identifier and storage migration. It must include upgrade, clean-install, backup, and rollback evidence.
 
 ### Next exact
@@ -25,7 +25,7 @@ Attach a real Cursor ACP session in the desktop host and record prompt, approval
 - H002 init.sh build gate (confirm G7 on clean clone).
 - CP23 Tauri hardening.
 - GROK1 and K1–K4 tools, approval, inspect, two-agent handoff, harness sync, stdio stdin.
-- R0 release truth, Agent-GUI naming, compatibility decision, workflows, and signing documentation.
+- R0 release truth, AgentPanel naming, compatibility decision, workflows, and signing documentation.
 - Automated CI restoration: isolated browser tests, 79 unit tests, production build, protocol check, locked Cargo tests, and harness audits.
 
 ---
@@ -57,7 +57,7 @@ Attach a real Cursor ACP session in the desktop host and record prompt, approval
 
 - Recorded the published v0.1.0-pre.1 baseline and failed macOS/Windows workflow runs.
 - Added R0–R7 dependencies and acceptance/evidence rows.
-- Updated Agent-GUI naming and version metadata to `0.2.0-pre.1`.
+- Updated AgentPanel naming and version metadata to `0.2.0-pre.1`.
 - Added Linux-first release gates, draft prerelease handling, optional signing, and CI lockfile/Cargo/harness checks.
 - Ran `./audit-harness.sh` and `./tools/assert_no_stub.sh` successfully.
 

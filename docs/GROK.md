@@ -1,4 +1,4 @@
-# Grok in Agent OS
+# Grok in AgentPanel
 
 Grok is one agent runtime on the graph. It is not a chat product, not a hosted bot, and not an official xAI integration.
 
@@ -6,7 +6,7 @@ The app launches and CI passes with no API key. A loop calls the network only af
 
 ## Why this shape
 
-Agent OS treats a session as a stream of events that light graph nodes. The transports are `demo`, `file-tail`, `stdio`, `scripted`, `handoff`, and `grok` (`src/agent/runtime.ts`).
+AgentPanel treats a session as a stream of events that light graph nodes. The transports are `demo`, `file-tail`, `stdio`, `scripted`, `handoff`, and `grok` (`src/agent/runtime.ts`).
 
 Grok stays **one node among several**:
 
@@ -46,7 +46,7 @@ Method: `POST /v1/responses` with `store: false`, `stream: true`, `parallel_tool
 
 The model id is whatever you paste from the Grok console, or whatever **Models** selects from `GET /v1/models` (a text id whose name contains `grok` and is not an image, video, or audio model). This repo does not pin one. Docs examples such as `grok-4.7` go stale.
 
-Each round gives up after 10 minutes. xAI's own samples use a longer timeout for reasoning models. **Stop** cancels sooner. On the desktop host, cancel is checked while the body is read; a socket that never sends a byte still ends at the round limit. Agent OS does not retry a failed call, including HTTP 429. A `Retry-After` header is shown and then left alone.
+Each round gives up after 10 minutes. xAI's own samples use a longer timeout for reasoning models. **Stop** cancels sooner. On the desktop host, cancel is checked while the body is read; a socket that never sends a byte still ends at the round limit. AgentPanel does not retry a failed call, including HTTP 429. A `Retry-After` header is shown and then left alone.
 
 ### Which process talks to api.x.ai
 

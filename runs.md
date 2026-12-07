@@ -4,6 +4,14 @@ Newest at top.
 
 ---
 
+### 2026-12-08 — AgentPanel product name
+- **Feature:** R0 naming
+- **Outcome:** completed
+- **What advanced:** Renamed the window title, taskbar, ACP client identity, help text, release notes, and documentation to AgentPanel. Repository URL, bundle identifier, storage directory, Rust crate, and executable remain compatible.
+- **Verification:** 79 unit tests, production build, Grok protocol check, and Chromium E2E pass. The 1440px screenshot shows AgentPanel in the taskbar.
+- **Handoff quality:** clean
+- **Notes:** R1 real Cursor desktop acceptance is next.
+
 ### 2026-12-07 — CI restoration and acceptance gates
 - **Feature:** R1–R4 verification and R5 gate preparation
 - **Outcome:** automated gates completed; live desktop acceptance remains
@@ -15,7 +23,7 @@ Newest at top.
 ### 2026-12-07 — R0 documentation and release planning
 - **Feature:** R0
 - **Outcome:** completed
-- **What advanced:** Recorded published v0.1.0-pre.1 at ccea00f and failed macOS/Windows workflow runs. Added R0–R7 dependencies and acceptance/evidence. Updated Agent-GUI naming and version metadata. Added Linux-first release gating, draft prerelease handling, optional minisign/GPG signing, checksums, and CI lockfile/Cargo/harness checks.
+- **What advanced:** Recorded published v0.1.0-pre.1 at ccea00f and failed macOS/Windows workflow runs. Added R0–R7 dependencies and acceptance/evidence. Updated AgentPanel naming and version metadata. Added Linux-first release gating, draft prerelease handling, optional minisign/GPG signing, checksums, and CI lockfile/Cargo/harness checks.
 - **Verification:** `./audit-harness.sh` passed (18 checks, 0 failures); `./tools/assert_no_stub.sh` passed. JSON and version consistency checks passed.
 - **Handoff quality:** clean
 - **Notes:** R1 Cursor ACP and R5 release preparation are in progress; R2–R4 and R6–R7 are to do. Parent must reconcile the pre-existing package-lock.json change before release. No commit, npm install, source edit, or lockfile edit.
@@ -65,6 +73,6 @@ Newest at top.
 ### 2026-11-12 ~16:20 HKT — duration ~20m
 - **Feature:** H001
 - **Outcome:** completed
-- **What advanced:** Portable harness core into Agent-GUI
+- **What advanced:** Portable harness core into AgentPanel
 - **Handoff quality:** clean
 - **Notes:** —

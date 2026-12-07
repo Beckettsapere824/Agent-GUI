@@ -82,7 +82,7 @@ export function formatXaiHttpError(
   }
   if (status === 429) {
     const wait = retryAfter?.trim() ? ` Retry-After: ${retryAfter.trim()}.` : "";
-    return joinStatus(`xAI rate limited this call (429).${wait} Agent OS does not retry it.`, message);
+    return joinStatus(`xAI rate limited this call (429).${wait} AgentPanel does not retry it.`, message);
   }
   if (status === 400 || status === 422) return joinStatus(`xAI rejected the request (${status}).`, message);
   if (status >= 500) return joinStatus(`xAI returned ${status}.`, message);

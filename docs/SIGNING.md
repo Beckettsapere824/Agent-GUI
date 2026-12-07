@@ -1,6 +1,6 @@
 # Signing Linux release artifacts
 
-Agent-GUI releases are **unsigned by default**. The release workflow can add minisign, GPG, or both to the verified Linux deb, rpm, and AppImage assets. Signing is optional and requires no Apple or Windows certificates. macOS and Windows experimental artifacts remain unsigned.
+AgentPanel releases are **unsigned by default**. The release workflow can add minisign, GPG, or both to the verified Linux deb, rpm, and AppImage assets. Signing is optional and requires no Apple or Windows certificates. macOS and Windows experimental artifacts remain unsigned.
 
 Signatures authenticate the release assets; they do not replace the Linux build and smoke gate.
 
@@ -42,7 +42,7 @@ Both must be present. If either is absent, the minisign step is skipped.
 
 ```bash
 minisign -V \
-  -m Agent-GUI_0.2.0-pre.1_amd64.AppImage \
+  -m AgentPanel_0.2.0-pre.1_amd64.AppImage \
   -p agent-gui-minisign.pub
 ```
 
@@ -82,8 +82,8 @@ Import the trusted public key, then verify a detached signature:
 
 ```bash
 gpg --import agent-gui-release-public.asc
-gpg --verify Agent-GUI_0.2.0-pre.1_amd64.AppImage.asc \
-  Agent-GUI_0.2.0-pre.1_amd64.AppImage
+gpg --verify AgentPanel_0.2.0-pre.1_amd64.AppImage.asc \
+  AgentPanel_0.2.0-pre.1_amd64.AppImage
 ```
 
 ## Verify checksums

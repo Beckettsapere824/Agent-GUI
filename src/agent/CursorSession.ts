@@ -104,7 +104,7 @@ export class CursorSession implements AgentSessionHandle {
       if (!prompt) throw new Error("Enter a prompt before attaching Cursor Agent.");
       const platform = await getPlatform();
       if (!platform.startProcess || !platform.writeProcessStdin || !platform.stopProcess) {
-        throw new Error("Cursor Agent attach requires the Agent-GUI desktop host. The browser can inspect a recorded session, but it cannot start Cursor.");
+        throw new Error("Cursor Agent attach requires the AgentPanel desktop host. The browser can inspect a recorded session, but it cannot start Cursor.");
       }
       if (!alive()) return;
       let cwd = this.opts.cwd?.trim() || ".";
@@ -248,7 +248,7 @@ export class CursorSession implements AgentSessionHandle {
       const initialized: InitializeResponse = await connection.initialize({
         protocolVersion: 1,
         clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
-        clientInfo: { name: "agent-gui", title: "Agent-GUI", version: "0.2.0-pre.1" },
+        clientInfo: { name: "agentpanel", title: "AgentPanel", version: "0.2.0-pre.1" },
       });
       if (!alive()) return;
       this.send(emit, [{

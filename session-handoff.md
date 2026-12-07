@@ -22,7 +22,7 @@
 
 - README, ROADMAP, CHANGELOG, AGENT, MEMORY, progress, and run log now record the published baseline and R0–R7 status.
 - `feature_list.json` has concrete R0–R7 dependencies, acceptance criteria, and evidence fields.
-- Package, Tauri, and Cargo versions are `0.2.0-pre.1`; Tauri product/window title is Agent-GUI.
+- Package, Tauri, and Cargo versions are `0.2.0-pre.1`; Tauri product/window title is AgentPanel.
 - `com.agentos.desktop`, `~/.agent-os`, `agent-os`/`agent_os_lib`, and the `agent-os` executable are retained for compatibility.
 - Release workflow uses `tauri-action`, a required Linux build/smoke gate, experimental continue-on-error macOS/Windows jobs, tag drafts, prerelease detection for tags containing `-`, optional minisign/GPG signatures, checksums, and verified Linux assets.
 - CI uses `npm ci` with a clean-lockfile check, Cargo tests with a clean-lockfile check, and both harness audits.
