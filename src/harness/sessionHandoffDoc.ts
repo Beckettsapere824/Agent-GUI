@@ -13,6 +13,12 @@
  * This is not a second file format.
  */
 
+import {
+  normalizeOwnership,
+  type OwnershipHistoryEntry,
+  type OwnershipState,
+} from "../agent/handoffModel";
+
 export type HandoffStatus = "none" | "accepted" | "rejected" | "cancelled";
 
 export interface AgentHandoffState {
@@ -24,6 +30,8 @@ export interface AgentHandoffState {
   status: HandoffStatus;
   session: string;
   owner: string;
+  /** Optional so every existing two-agent caller remains source-compatible. */
+  ownership?: OwnershipState;
 }
 
 export interface TraceStep {
@@ -56,10 +64,58 @@ export const EMPTY_HANDOFF: AgentHandoffState = {
   owner: "",
 };
 
+const OWNERSHIP_CAP = 200;
 const STEP_CAP = 40;
 const FIELD_CAP = 4000;
 
-const HANDOFF_FIELDS: { key: keyof AgentHandoffState; label: string }[] = [
+function parseStringArray(raw: string): string[] {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is string => typeof item === "string");
+  } catch {
+    return raw.split(",").map((item) => item.trim()).filter(Boolean);
+  }
+}
+
+function parseOwnership(body: string | null): OwnershipState | undefined {
+  if (body == null || body.trim() === "No ownership recorded.") return undefined;
+  let history: OwnershipHistoryEntry[] = [];
+  const rawHistory = bulletValue(body, "History");
+  if (rawHistory) {
+    try {
+      const parsed: unknown = JSON.parse(rawHistory);
+      if (Array.isArray(parsed)) {
+        history = parsed.filter((item): item is OwnershipHistoryEntry => {
+          if (!item || typeof item !== "object") return false;
+          const entry = item as Record<string, unknown>;
+          return (
+            typeof entry.id === "string" &&
+            typeof entry.fromNodeId === "string" &&
+            typeof entry.toNodeId === "string" &&
+            typeof entry.action === "string" &&
+            ["queued", "delegated", "rejected", "cancelled", "completed", "complete"].includes(entry.action) &&
+            typeof entry.summary === "string" &&
+            typeof entry.at === "string"
+          );
+        });
+      }
+    } catch {
+      history = [];
+    }
+  }
+  return normalizeOwnership({
+    ownerNodeId: bulletValue(body, "Current owner") || bulletValue(body, "Owner"),
+    queuedNodeIds: parseStringArray(bulletValue(body, "Queue")),
+    history,
+    updatedAt: bulletValue(body, "Updated"),
+  });
+}
+
+type ScalarHandoffField = Exclude<keyof AgentHandoffState, "ownership">;
+
+const HANDOFF_FIELDS: { key: ScalarHandoffField; label: string }[] = [
   { key: "from", label: "From" },
   { key: "to", label: "To" },
   { key: "fromLabel", label: "From label" },
@@ -191,10 +247,13 @@ function parseSteps(body: string | null): TraceStep[] {
 }
 
 export function parseSessionHandoff(markdown: string): SessionHandoffTrace {
-  const handoff = parseHandoff(sectionBody(markdown, "Agent handoff"));
+  const handoffBody = sectionBody(markdown, "Agent handoff");
+  const handoff = parseHandoff(handoffBody);
+  const ownership = parseOwnership(sectionBody(markdown, "Ownership"));
+  const resolvedOwnership = ownership ?? handoff.handoff.ownership;
   return {
-    handoffPresent: handoff.present,
-    handoff: handoff.handoff,
+    handoffPresent: handoff.present || ownership !== undefined,
+    handoff: resolvedOwnership ? { ...handoff.handoff, ownership: resolvedOwnership } : handoff.handoff,
     steps: parseSteps(sectionBody(markdown, "Step log")),
   };
 }
@@ -207,6 +266,17 @@ function renderHandoff(card: AgentHandoffState): string {
     return `- **${field.label}:** ${value}`;
   });
   return lines.join("\n");
+}
+
+function renderOwnership(ownership: OwnershipState | undefined): string {
+  if (!ownership) return "No ownership recorded.";
+  const state = normalizeOwnership(ownership);
+  return [
+    `- **Current owner:** ${state.ownerNodeId}`,
+    `- **Queue:** ${JSON.stringify(state.queuedNodeIds.slice(0, OWNERSHIP_CAP))}`,
+    `- **History:** ${JSON.stringify(state.history.slice(-OWNERSHIP_CAP))}`,
+    `- **Updated:** ${state.updatedAt}`,
+  ].join("\n");
 }
 
 function renderSteps(steps: TraceStep[]): string {
@@ -246,14 +316,19 @@ function replaceSection(markdown: string, heading: string, body: string): string
   return text;
 }
 
-/** Replace only the two runtime sections. Every other heading stays. */
+/** Replace only the runtime sections. Every other heading stays. */
 export function patchSessionHandoff(
   markdown: string,
   handoff: AgentHandoffState,
   steps: TraceStep[]
 ): string {
   const withHandoff = replaceSection(markdown, "Agent handoff", renderHandoff(handoff));
-  return replaceSection(withHandoff, "Step log", renderSteps(steps));
+  const withOwnership = replaceSection(
+    withHandoff,
+    "Ownership",
+    renderOwnership(handoff.ownership)
+  );
+  return replaceSection(withOwnership, "Step log", renderSteps(steps));
 }
 
 export function mergeSteps(newestFirst: TraceStep[], already: TraceStep[]): TraceStep[] {

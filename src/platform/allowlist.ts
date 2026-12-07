@@ -51,6 +51,7 @@ const DENIED: { label: string; re: RegExp }[] = [
 
 /** `;`, pipes, backgrounding, substitution, and redirection. */
 const SHELL_META = /[\r\n;&|`<>]|\$\(/;
+const EXACT_COMMANDS = new Set(["./init.sh", "./audit-harness.sh"]);
 
 export function checkCommand(cmd: string): { ok: true } | { ok: false; reason: string } {
   const c = cmd.trim();
@@ -60,7 +61,7 @@ export function checkCommand(cmd: string): { ok: true } | { ok: false; reason: s
     if (rule.re.test(c)) return { ok: false, reason: `blocked pattern: ${rule.label}` };
   }
   // The stdio tool-call preset chains echo, read, and printf. It is one known command.
-  if (c === STDIO_TOOL_WAIT_COMMAND) return { ok: true };
+  if (c === STDIO_TOOL_WAIT_COMMAND || EXACT_COMMANDS.has(c)) return { ok: true };
   if (SHELL_META.test(c)) {
     return { ok: false, reason: "shell metacharacters are not allowed" };
   }
@@ -69,7 +70,7 @@ export function checkCommand(cmd: string): { ok: true } | { ok: false; reason: s
   if (!allowed) {
     return {
       ok: false,
-      reason: "not on allowlist (pwd, ls, echo, git status/log/diff/branch, cargo check/test/build, version checks)",
+      reason: "not on allowlist (pwd, ls, echo, git status/log/diff/branch, cargo check/test/build, ./init.sh, ./audit-harness.sh, version checks)",
     };
   }
   return { ok: true };

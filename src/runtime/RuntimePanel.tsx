@@ -6,6 +6,7 @@ import { useGraphStore } from "../store/graphStore";
 import { useSessionStore } from "../store/sessionStore";
 import { StepDetailView } from "./StepDetailView";
 import { focusGrokAttach, GrokAttach } from "./GrokAttach";
+import { CursorAttach, focusCursorAttach } from "./CursorAttach";
 import { hintProfileFromEvents, type ProfileHint } from "./profileHints";
 import { parseTranscript } from "./transcript";
 import { SAMPLE_CLAUDE_CODE, SAMPLE_GENERIC } from "./samples";
@@ -48,6 +49,10 @@ async function runAttachPreset(
   }
   if (preset.kind === "grok") {
     focusGrokAttach();
+    return;
+  }
+  if (preset.kind === "cursor") {
+    focusCursorAttach();
   }
 }
 
@@ -252,6 +257,7 @@ export function RuntimePanel() {
       </div>
 
       <GrokAttach />
+      <CursorAttach />
 
       {sessions.length > 0 && (
         <div className="shrink-0 flex items-center gap-1.5 px-2 py-1 border-b border-border overflow-x-auto">
@@ -455,7 +461,7 @@ export function RuntimePanel() {
       <div className="flex-1 min-h-0 overflow-y-auto">
         {events.length === 0 ? (
           <div className="p-6 text-center text-gray-600 text-xs space-y-1">
-            <div>Run demo, Scripted loop, Hand off, or a Grok loop when a key and model id are set</div>
+            <div>Run demo, Scripted loop, Hand off, Grok, or Cursor ACP on the desktop</div>
             <div className="text-[10px]">Tool calls and handoffs wait for approval. A missing key does not call the network.</div>
           </div>
         ) : (

@@ -1,6 +1,7 @@
 import { cancelSessionApprovals } from "./approval";
 import { runHandoffLoop } from "./handoffLoop";
 import { GrokSession } from "./grok/session";
+import { CursorSession } from "./CursorSession";
 import { runScriptedLoop } from "./scriptedLoop";
 import { DEMO_TRANSCRIPT, parseTranscript, type NormalizedEvent } from "../runtime/transcript";
 import { parseToolCallLine } from "../tools/parseCall";
@@ -8,6 +9,7 @@ import type {
   AgentRuntime,
   AgentSessionHandle,
   AgentSessionInfo,
+  CursorAttachOptions,
   GrokAttachOptions,
   SessionListener,
   SessionStatus,
@@ -396,6 +398,13 @@ class LocalAgentRuntime implements AgentRuntime {
 
   async attachGrok(opts: GrokAttachOptions): Promise<AgentSessionHandle> {
     const h = new GrokSession(opts, nextSessionId());
+    this.sessions.set(h.info().id, h);
+    return h;
+  }
+
+  async attachCursor(opts: CursorAttachOptions): Promise<AgentSessionHandle> {
+    const { getPlatform } = await import("../platform");
+    const h = new CursorSession(opts, nextSessionId(), { platform: await getPlatform() });
     this.sessions.set(h.info().id, h);
     return h;
   }

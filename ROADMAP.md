@@ -1,67 +1,55 @@
-# Agent OS — Roadmap
+# Agent-GUI — Roadmap
 
 The shell is for general local agents. The long-term goal is thorough functional visualization: if an operation can be seen and clicked, it should not hide behind a terminal or a chat transcript. Graph and harness files stay one system of record. Grok stays an optional runtime on a graph node.
 
-Phases below are the forward plan. CP0–CP23 and K1–K4 are completed history at the end of this file.
+The verified public baseline is **v0.1.0-pre.1** at `ccea00f`: Linux deb, rpm, and AppImage were published; macOS and Windows workflow runs failed. **v0.2.0-pre.1** is the Linux-first release now in preparation.
 
-## Phase A — Near
+## R0–R7 launch train
 
-**OSS face and visual completeness of operations that already exist.**
+Acceptance criteria and evidence live in [feature_list.json](./feature_list.json). One implementation feature is active at a time; R5 tracks release preparation alongside it.
 
-The repository should read as a serious desktop Agent OS, and every verb the app can already perform should have a visible control that writes the same files the agent writes.
+| ID | Status | Depends on | Outcome |
+| --- | --- | --- | --- |
+| **R0** | Done | CP23 | Truthful release/naming docs, compatibility decision, release and CI gates, signing docs |
+| **R1** | In progress | R0, K2 | Cursor ACP attach through Runtime, Inspect, and the shared approval gate |
+| **R2** | To do | R0, K2, R1 | MCP stdio tools with the same approval, inspect, and harness path |
+| **R3** | To do | R0, K2, R1 | Voice-first control with keyboard fallback |
+| **R4** | To do | R0, K4, R1, R2 | N-agent ownership, queues, and resume from harness files |
+| **R5** | In progress | R0–R4 | Linux `v0.2.0-pre.1` bundles, smoke gate, optional signatures, draft prerelease |
+| **R6** | To do | R5 | Post-tag asset verification and clean-install launch evidence |
+| **R7** | To do | R0, R6 | Compatibility-preserving identifier and storage migration |
 
-In this cut:
+### Release rules
 
-- README states the thesis, what runs today, and what is only planned.
-- This file leads with phases. Checkpoints stay as history.
-- `CODE_OF_CONDUCT.md` is present. Badges in the README match the tree: MIT, CI, Node 22, Tauri 2.
+- Linux is the required release gate. macOS and Windows are experimental, continue-on-error jobs.
+- A `v*` tag creates a **draft** release. A tag containing `-` is marked as a prerelease. Publication remains a maintainer action.
+- Manual workflow runs upload workflow artifacts and create no release.
+- Builds are unsigned by default. Optional Linux minisign/GPG signatures use repository secrets; see [docs/SIGNING.md](./docs/SIGNING.md).
+- The Tauri identifier stays `com.agentos.desktop`, and the key directory stays `~/.agent-os`, through R6. R7 owns the migration.
 
-Still open:
+## Product sequence
 
-- Visual audit. Name every operation that is still a script, a typed field, or a control outside the palette, and give it a visible action that writes the same files.
-- What already has a control: Tasks can change status (with evidence) and save `progress.md`. The palette opens windows, applies layouts and profiles, attaches presets, runs the demo and the scripted loop, and saves or exports the project. The shell panel prints the allowlist. Runtime has **Hand off**. Tool calls use the approval dialog.
-- What is still missing as a first-class action: add a harness feature row, run `./init.sh`, run `./audit-harness.sh`, and palette entries for Hand off and Approve.
-- Focus order. Prompt, approval note, and harness fields should accept OS-level dictation from Typeless, Superwhisper, or Wispr Flow. That is compatibility, not a bundled speech engine.
-- Good-first issues labeled for the React graph, docs, and the harness panel.
+### Attach and tools
 
-The sibling repository `agent-harness` still describes an older Agent-GUI checkpoint in `docs/ADOPTERS.md`. Correcting that note is a change to agent-harness. This repository does not edit it.
+R1 connects Cursor through Agent Client Protocol. R2 adds MCP stdio servers, starting with Filesystem, Git, and Fetch. Both use the existing approval dialog, Inspect pane, and harness logs. A declared SDK dependency is progress toward R1, not evidence that Cursor attach works.
 
-## Phase B — Mid
+### Input and ownership
 
-**Typeless-default mode, and MCP as graph citizens.**
+R3 makes voice a default input option while keeping the keyboard available. R4 extends the shipped two-agent handoff to N agents with explicit ownership, queues, and resume state. K4 remains complete for its two-agent scope.
 
-Voice or a short spoken intent becomes the default way to drive the GUI. The keyboard stays available. MCP tools, once connected, use the same approval dialog, inspect pane, and harness logs as `read_file` and `bash`.
+### Trust and distribution
 
-- Settings: default input is Voice or Keyboard. First-run preference and primary button placement. The keyboard is not disabled.
-- Hold-to-speak prototype (Web Speech API and/or a later platform speech engine).
-- A small spoken vocabulary mapped to GUI verbs: start the scripted loop, approve, reject, hand off, open Runtime, apply the Coding or Grok profile.
-- Exact paths, model ids, dense code edits, bash allowlist strings, and tiny graph handles may still need a keyboard.
-- MCP client, stdio first. Add and remove servers visually. Tools show up as graph nodes or in a Tools dock. Calls share the existing approval gate and inspect pane, and log into `session-handoff.md` and `runs.md`.
-- First recommended servers, from the public reference set: Filesystem, Git, Fetch. Memory and browser automation wait until that approval path is solid.
-- Harness GUI beyond today's Tasks view: add a feature row, edit titles and definitions of done with validation, and warn when `feature_list.json` or `progress.md` changes on disk. Native file watch is already present. Tasks can already change status (with evidence) and save `progress.md`.
+R5 builds the Linux-first prerelease and verifies the executable and deb/rpm/AppImage outputs. R6 verifies the draft and published assets and records a clean-install launch. Auto-update and crash telemetry remain outside this release train.
 
-[Typeless](https://www.typeless.com/) remains a commercial dictation product. This phase emulates the *mode* (speak, then a GUI action). It does not ship Typeless, and it does not claim a partnership.
+## Naming and compatibility
 
-## Phase C — Long
+The product is **Agent-GUI**. “Agent OS” is retained only where changing a name would break compatibility:
 
-**Production trust, and ownership that scales past two agents.**
+- `com.agentos.desktop` preserves the Tauri app identity and data location.
+- `~/.agent-os` preserves the desktop API-key file.
+- `agent-os`, `agent_os_lib`, and the `agent-os` executable preserve the current Rust build and launch path.
 
-Someone who is not a core developer can install the app. Remaining automations are visible. More than two agents can show who owns work, without a chat history as the record.
-
-- Signed and notarized installers. Today’s CI bundles are unsigned. See [docs/RELEASE.md](./docs/RELEASE.md).
-- Auto-update.
-- Optional crash telemetry, off unless the user opts in. There is no crash telemetry in the tree today.
-- Visualize scheduled loops, multi-agent queues, MCP server health, and a bash allowlist editor with a dry run.
-- An ownership graph for N agents, beyond the current Coding Agent ↔ Reviewer handoff, with queues and resume-from-files.
-- An optional local speech-to-text path for offline voice mode. That path is separate from Typeless.com.
-- Discussions or Discord only when a maintainer can actually host them.
-
-## Explicit non-goals
-
-- A C++ or other language rewrite. The stack stays TypeScript, React, Tauri, and Rust.
-- Turning agent-harness into a model-loop runtime. It stays a file contract.
-- Any claim of an official xAI partnership, or of this app as an xAI product.
-- Star-count badges, a Discord badge, or demo GIFs that the repository does not have.
+R7 must test upgrade, clean install, backup, and rollback before adopting a new identifier or storage directory.
 
 ## Completed history
 
@@ -69,20 +57,10 @@ These checkpoints are in the tree. They are not the forward plan.
 
 | ID | Status | Scope |
 | --- | --- | --- |
-| CP0–CP21 | done | Shell through links and live edges |
-| CP22 | done | Persist the link table in the project snapshot |
-| Grok | done | Named graph agent and optional xAI Responses transport ([docs/GROK.md](./docs/GROK.md)) |
-| K1–K3 | done | Executable tools, approval loop, harness file sync |
-| K4 | done | Inspectable steps, two-agent handoff, `session-handoff.md` restore, stdio stdin write-back |
-| CP23 | done | Tauri hardening: native watch with poll fallback, packaged xAI command, process allowlist, atomic writes |
-
-### CP22
-
-- `ProjectSnapshot.links` is saved and loaded with the project.
-- Profile-pair export and import carry `links`.
-- A save that has no `links` field seeds `sampleLinks`.
-
-```bash
-git pull && npm run dev
-# Bind a node → Ctrl+S → reload → bindings remain
-```
+| CP0–CP21 | Done | Shell through links and live edges |
+| CP22 | Done | Persist the link table in the project snapshot |
+| Grok | Done | Named graph agent and optional xAI Responses transport ([docs/GROK.md](./docs/GROK.md)) |
+| K1–K3 | Done | Executable tools, approval loop, harness file sync |
+| K4 | Done | Inspectable steps, two-agent handoff, `session-handoff.md` restore, stdio stdin write-back |
+| CP23 | Done | Tauri hardening: native watch with poll fallback, packaged xAI command, process allowlist, atomic writes |
+| v0.1.0-pre.1 | Published | Linux deb/rpm/AppImage from `ccea00f`; macOS and Windows workflow runs failed |

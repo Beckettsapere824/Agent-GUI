@@ -6,6 +6,7 @@ export const APP_DEFS = [
   { id: "runtime", title: "Runtime", type: "runtime" as const, key: "3", x: 360, y: 48, w: 720, h: 680 },
   { id: "files", title: "Files", type: "files" as const, key: "4", x: 160, y: 100, w: 560, h: 480 },
   { id: "logs", title: "Shell", type: "logs" as const, key: "5", x: 520, y: 120, w: 520, h: 400 },
+  { id: "mcp", title: "MCP", type: "mcp" as const, key: "6", x: 420, y: 96, w: 760, h: 560 },
 ] as const;
 
 export function openAppById(id: string) {
@@ -32,7 +33,7 @@ export function openAppById(id: string) {
 
 export const SHORTCUT_HELP: { keys: string; action: string }[] = [
   { keys: "Ctrl/⌘ K", action: "Command palette (profiles, windows, runtime)" },
-  { keys: "1 – 5", action: "Open / focus Graph, Harness, Runtime, Files, Shell" },
+  { keys: "1 – 6", action: "Open / focus Graph, Harness, Runtime, Files, Shell, MCP" },
   { keys: "Ctrl/⌘ Z", action: "Undo graph edit" },
   { keys: "Ctrl/⌘ Shift Z", action: "Redo graph edit" },
   { keys: "Ctrl/⌘ S", action: "Save project (local)" },

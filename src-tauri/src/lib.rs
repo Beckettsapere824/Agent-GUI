@@ -1,5 +1,7 @@
 mod allowlist;
 mod crash;
+mod mcp;
+mod process;
 mod xai;
 
 use serde::Serialize;
@@ -105,6 +107,7 @@ fn kill_all_children() {
 fn install_crash_hook() {
     let default = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
+        process::kill_all_processes();
         kill_all_children();
         default(info);
     }));
@@ -656,6 +659,10 @@ pub fn run() {
             stream_command,
             write_stream_stdin,
             kill_stream_command,
+            process::probe_executable,
+            process::start_process,
+            process::write_process_stdin,
+            process::stop_process,
             watch_path_native,
             unwatch_path_native,
             save_project_blob,
@@ -663,11 +670,15 @@ pub fn run() {
             xai_key_status,
             xai_fetch,
             xai_cancel,
+            mcp::mcp_probe,
+            mcp::mcp_list_tools,
+            mcp::mcp_call_tool,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|_app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
+                process::kill_all_processes();
                 kill_all_children();
             }
         });

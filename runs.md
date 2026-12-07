@@ -4,12 +4,20 @@ Newest at top.
 
 ---
 
+### 2026-12-07 — R0 documentation and release planning
+- **Feature:** R0
+- **Outcome:** completed
+- **What advanced:** Recorded published v0.1.0-pre.1 at ccea00f and failed macOS/Windows workflow runs. Added R0–R7 dependencies and acceptance/evidence. Updated Agent-GUI naming and version metadata. Added Linux-first release gating, draft prerelease handling, optional minisign/GPG signing, checksums, and CI lockfile/Cargo/harness checks.
+- **Verification:** `./audit-harness.sh` passed (18 checks, 0 failures); `./tools/assert_no_stub.sh` passed. JSON and version consistency checks passed.
+- **Handoff quality:** clean
+- **Notes:** R1 Cursor ACP and R5 release preparation are in progress; R2–R4 and R6–R7 are to do. Parent must reconcile the pre-existing package-lock.json change before release. No commit, npm install, source edit, or lockfile edit.
+
 ### 2026-12-05 — CP23 desktop cut
 - **Feature:** CP23
 - **Outcome:** completed
-- **What advanced:** Packaged Grok calls use a Rust command instead of the Vite proxy. The process enforces the shell allowlist. Native watch falls back to poll. Project writes are atomic. Docs and an unsigned release workflow are in the tree. No tag was pushed.
+- **What advanced:** Packaged Grok calls use a Rust command instead of the Vite proxy. The process enforces the shell allowlist. Native watch falls back to poll. Project writes are atomic. Docs and an unsigned release workflow are in the tree. No tag was pushed in that cut.
 - **Handoff quality:** clean
-- **Notes:** Not an official xAI integration. Demo still starts with no key. Signing, auto-update, and crash telemetry remain out.
+- **Notes:** Not an official xAI integration. Demo still starts with no key. Signing, auto-update, and crash telemetry remained out of that cut.
 
 ### 2026-12-05 — inspectable steps and agent handoff
 - **Feature:** K4

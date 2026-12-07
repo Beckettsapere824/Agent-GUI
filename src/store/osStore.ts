@@ -6,7 +6,7 @@ export type WindowId = string;
 export interface WindowState {
   id: WindowId;
   title: string;
-  type: "graph" | "harness" | "runtime" | "files" | "logs";
+  type: "graph" | "harness" | "runtime" | "files" | "logs" | "mcp";
   x: number;
   y: number;
   width: number;

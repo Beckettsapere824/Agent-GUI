@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Structured feature list for Agent-GUI. One active feature at a time. Evidence required before status=done.",
+  "description": "Structured feature list for Agent-GUI. One implementation feature at a time; release preparation may run alongside it. Evidence required before status=done.",
   "features": [
     {
       "id": "H001",
@@ -33,7 +33,7 @@
     },
     {
       "id": "CP0-21",
-      "title": "Agent OS shell through CP21",
+      "title": "Agent-GUI shell through CP21",
       "status": "done",
       "priority": 3,
       "depends_on": [],
@@ -42,7 +42,7 @@
         "ROADMAP CP0–CP21"
       ],
       "evidence": "ROADMAP + main history",
-      "notes": ""
+      "notes": "Rename from Agent OS only; no shell functionality changed."
     },
     {
       "id": "CP22",
@@ -85,7 +85,7 @@
         "No regression on the web demo, which still starts with no API key"
       ],
       "evidence": "2026-12-05 npm test (37), npm run build, npm run check:grok, cargo test (5). A production bundle built with VITE_XAI_API_KEY set did not contain that value. npm run tauri build --no-bundle produced src-tauri/target/release/agent-os; launched with Vite stopped and no key, the badge was TAURI and the Grok bar did not call the network. Browser: scripted read_file inspect and an approved handoff.",
-      "notes": "Unsigned installers, auto-update, and crash telemetry are not in this cut. See docs/RELEASE.md. Not an official xAI integration."
+      "notes": "Unsigned by default; optional artifact signing is documented in docs/SIGNING.md. No auto-update and no crash telemetry. Not an official xAI integration."
     },
     {
       "id": "GROK1",
@@ -94,14 +94,14 @@
       "priority": 7,
       "depends_on": ["CP22"],
       "definition_of_done": [
-        "README describes the current CP0–CP22 shell, not an early checkpoint",
+        "README describes the current shell, not an early checkpoint",
         "A grok session transport calls POST https://api.x.ai/v1/responses only when a key and model id are set",
         "Missing XAI_API_KEY does not throw on launch and does not fetch",
         "Grok profile places a Grok node beside a local observe agent",
         "docs/GROK.md states this is not a bot and not an official xAI integration"
       ],
       "evidence": "npm run build and npm run check:grok; missing-key path is synchronous in src/agent/grok/session.ts",
-      "notes": "Model id is operator-supplied. K2 later routes approved tool calls through the graph tools. Still not a bot and not an official integration."
+      "notes": "Model id is operator-supplied. Still not a bot and not an official integration."
     },
     {
       "id": "K1",
@@ -164,6 +164,136 @@
       ],
       "evidence": "npm test (tests/trace.test.ts, tests/kernel.test.ts) and npm run build. Parser round-trip keeps Timing, Resume checklist, and Known failure modes. Reject leaves the sample graph reference unchanged.",
       "notes": "Did not modify Beckettsapere824/agent-harness. Web stdin is not an OS pipe. Not a production agent and not an official xAI integration."
+    },
+    {
+      "id": "R0",
+      "title": "Release truth, naming, and R0–R7 launch plan",
+      "status": "done",
+      "priority": 12,
+      "depends_on": ["CP23"],
+      "definition_of_done": [
+        "Docs record v0.1.0-pre.1 at ccea00f with Linux bundles and failed macOS/Windows workflows",
+        "Docs and package metadata use Agent-GUI; no unbuilt feature is described as shipped",
+        "Docs retain com.agentos.desktop and ~/.agent-os for compatibility and explain the future identifier/key-directory migration",
+        "R1–R7 have dependencies and acceptance/evidence requirements",
+        "docs/SIGNING.md documents optional minisign/GPG secrets, verification, and rotation",
+        "release.yml and ci.yml express Linux-first, draft prerelease, optional signing, and verification gates",
+        "audit-harness.sh and assert_no_stub.sh pass"
+      ],
+      "evidence": "2026-12-07: updated README, ROADMAP, CHANGELOG, AGENT, MEMORY, progress, session-handoff, runs, RELEASE, EXIT_CRITERIA, SIGNING, feature_list, package metadata, and workflows; both harness audits pass.",
+      "notes": "Planning/configuration work only. R1–R7 acceptance remains outstanding."
+    },
+    {
+      "id": "R1",
+      "title": "Cursor ACP attach",
+      "status": "in_progress",
+      "priority": 13,
+      "depends_on": ["R0", "K2"],
+      "definition_of_done": [
+        "An ACP session attaches to Cursor over Agent Client Protocol and initializes successfully",
+        "Prompts and session updates appear in the existing Runtime and Inspect surfaces",
+        "Cursor tool permissions use the shared approval gate; reject prevents execution",
+        "Disconnect and restart preserve an accurate session state and emit inspectable evidence",
+        "Automated protocol tests and a desktop smoke run cover attach, prompt, approval, and restart"
+      ],
+      "evidence": "2026-12-07: @agentclientprotocol/sdk 0.14.1 is declared in package.json. No completed Cursor attach evidence recorded.",
+      "notes": "In progress; dependency presence is not feature completion. Record test output and the exact Cursor/ACP setup used."
+    },
+    {
+      "id": "R2",
+      "title": "MCP stdio client",
+      "status": "todo",
+      "priority": 14,
+      "depends_on": ["R0", "K2", "R1"],
+      "definition_of_done": [
+        "A configured MCP stdio server starts, initializes, lists tools, and stops cleanly",
+        "MCP tools appear in the graph or Tools dock with server identity",
+        "Calls use the same approval, inspect, and harness logging path as local tools",
+        "Server failure and a rejected call leave the host and harness records consistent",
+        "Tests cover a fixture server; smoke evidence covers Filesystem, Git, or Fetch"
+      ],
+      "evidence": "No MCP client implementation or smoke evidence recorded at R0.",
+      "notes": "Memory and browser automation follow the first stdio servers."
+    },
+    {
+      "id": "R3",
+      "title": "Voice-first control with keyboard fallback",
+      "status": "todo",
+      "priority": 15,
+      "depends_on": ["R0", "K2", "R1"],
+      "definition_of_done": [
+        "Voice or Keyboard can be selected as the default input and persists",
+        "Hold-to-speak reaches ordinary fields without disabling keyboard input",
+        "Spoken start, approve, reject, hand off, and open Runtime are tested against their GUI verbs",
+        "Permission denial and unavailable speech recognition produce a visible keyboard fallback",
+        "Browser and desktop smoke evidence records the speech engine and permission state"
+      ],
+      "evidence": "No native voice implementation or speech smoke evidence recorded at R0.",
+      "notes": "OS-level dictation compatibility does not count as the built voice mode."
+    },
+    {
+      "id": "R4",
+      "title": "N-agent ownership and resume",
+      "status": "todo",
+      "priority": 16,
+      "depends_on": ["R0", "K4", "R1", "R2"],
+      "definition_of_done": [
+        "Three or more agents have one explicit owner per task at a time",
+        "Handoff and queues transfer ownership through the existing approval gate",
+        "Reject and Stop preserve the current owner",
+        "Ownership, queue position, and resume state survive a reload from harness files",
+        "Tests and a desktop smoke run cover a multi-agent handoff chain"
+      ],
+      "evidence": "Only the two-agent K4 handoff is shipped; no N-agent ownership evidence recorded at R0.",
+      "notes": "K4 remains done for its two-agent scope."
+    },
+    {
+      "id": "R5",
+      "title": "Linux-first v0.2.0-pre.1 release",
+      "status": "in_progress",
+      "priority": 17,
+      "depends_on": ["R0", "R1", "R2", "R3", "R4"],
+      "definition_of_done": [
+        "package.json, src-tauri/tauri.conf.json, and src-tauri/Cargo.toml agree on 0.2.0-pre.1",
+        "Linux deb, rpm, and AppImage build and pass executable/package smoke checks",
+        "Tag builds create a draft prerelease; manual builds publish workflow artifacts only",
+        "Optional minisign or GPG signatures and checksums are attached when configured; unsigned remains the default",
+        "macOS and Windows builds are experimental continue-on-error jobs",
+        "CHANGELOG.md and release notes match the verified R1–R4 feature set"
+      ],
+      "evidence": "2026-12-07: version and product metadata, Linux-first draft workflow, optional signing, and release docs updated. A v0.2.0-pre.1 Linux build and tag run are still required.",
+      "notes": "Do not publish the draft until Linux smoke and the R1–R4 acceptance evidence pass."
+    },
+    {
+      "id": "R6",
+      "title": "Post-tag verification and launch evidence",
+      "status": "todo",
+      "priority": 18,
+      "depends_on": ["R5"],
+      "definition_of_done": [
+        "The draft prerelease is inspected before publication; publication is a separate maintainer action",
+        "Published Linux assets match the tested build and any configured signatures verify",
+        "A clean Linux install launches Agent-GUI and exercises attach, approval, and harness persistence",
+        "Release workflow results and asset names are recorded in runs.md and session-handoff.md",
+        "Any failed or experimental platform result is stated in the release notes"
+      ],
+      "evidence": "No v0.2.0-pre.1 tag, draft, or published release exists at R0.",
+      "notes": "A workflow configuration is not evidence of a published release."
+    },
+    {
+      "id": "R7",
+      "title": "Compatibility-preserving identifier migration",
+      "status": "todo",
+      "priority": 19,
+      "depends_on": ["R0", "R6"],
+      "definition_of_done": [
+        "Migration design records the target identifier and all storage paths that must move",
+        "Existing ~/.agent-os keys, projects, settings, and app identity are imported with a tested backup/rollback path",
+        "The new identifier is adopted only after upgrade and clean-install smoke tests",
+        "Release notes and docs/SIGNING.md no longer need the legacy compatibility note"
+      ],
+      "evidence": "Decision at R0: retain com.agentos.desktop, ~/.agent-os, Rust crate names, and the agent-os executable through v0.2.0-pre.1 to preserve updates and stored data.",
+      "notes": "Changing the identifier can split app storage and break upgrade continuity. Treat it as a separate migration release."
     }
   ]
 }

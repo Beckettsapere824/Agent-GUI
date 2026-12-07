@@ -1,8 +1,8 @@
 {
   "name": "agent-gui",
   "private": true,
-  "version": "0.1.0",
-  "description": "Local-first desktop Agent OS for multi-agent graphs, harnesses, and session runtimes.",
+  "version": "0.2.0-pre.1",
+  "description": "Local-first desktop control panel for general agents, approvals, harness files, and multi-agent graphs.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -20,6 +20,7 @@
     "tauri:build": "tauri build"
   },
   "dependencies": {
+    "@agentclientprotocol/sdk": "0.14.1",
     "@tauri-apps/api": "^2.0.0",
     "@tauri-apps/plugin-shell": "^2.0.0",
     "@xyflow/react": "^12.3.0",

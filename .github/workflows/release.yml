@@ -6,18 +6,19 @@ on:
     tags:
       - "v*"
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
 jobs:
-  build:
-    permissions:
-      contents: write
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-22.04
-          - os: macos-latest
-          - os: windows-latest
-    runs-on: ${{ matrix.os }}
+  linux:
+    name: Linux release gate
+    runs-on: ubuntu-22.04
+    outputs:
+      asset-artifact: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,29 +27,180 @@ jobs:
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
       - name: Linux packages
-        if: matrix.os == 'ubuntu-22.04'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf xvfb rpm
       - run: npm ci
-      - name: Build unsigned bundles and draft a release for a tag
-        if: github.ref_type == 'tag'
+      - name: Verify the lockfile stayed clean
+        run: git diff --exit-code -- package-lock.json
+      - run: npm test
+      - run: npm run check:grok
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - run: ./audit-harness.sh
+      - run: ./tools/assert_no_stub.sh
+      - name: Build Linux bundles
+        id: tauri
         uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: "Agent OS ${{ github.ref_name }}"
-          releaseBody: |
-            Unsigned desktop builds for Agent OS. Not an official xAI product.
-            See CHANGELOG.md and docs/RELEASE.md. No auto-update and no crash telemetry.
-          releaseDraft: true
-          prerelease: false
-      - name: Build unsigned bundles without publishing
-        if: github.ref_type != 'tag'
-        uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          # No tagName: tauri-action uploads workflow artifacts and does not open a release.
+          # No tagName: build first, then publish only after verification and smoke.
           args: ""
+      - name: Verify Linux bundles
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          for kind in deb rpm AppImage; do
+            mapfile -d '' matches < <(find src-tauri/target/release/bundle -type f -name "*.$kind" -print0)
+            if [[ ${#matches[@]} -eq 0 ]]; then
+              echo "Missing Linux $kind bundle" >&2
+              exit 1
+            fi
+            cp "${matches[@]}" release-assets/
+          done
+          mapfile -d '' debs < <(find release-assets -maxdepth 1 -type f -name '*.deb' -print0)
+          for asset in "${debs[@]}"; do
+            dpkg-deb --info "$asset" >/dev/null
+          done
+          mapfile -d '' rpms < <(find release-assets -maxdepth 1 -type f -name '*.rpm' -print0)
+          for asset in "${rpms[@]}"; do
+            rpm --checksig "$asset"
+          done
+          mapfile -d '' appimages < <(find release-assets -maxdepth 1 -type f -name '*.AppImage' -print0)
+          for asset in "${appimages[@]}"; do
+            test -x "$asset"
+            file "$asset" | grep -q ELF
+          done
+      - name: Smoke-launch the Linux executable
+        run: |
+          set -euo pipefail
+          set +e
+          timeout --signal=TERM --kill-after=5s 15s xvfb-run -a ./src-tauri/target/release/agent-os > smoke.log 2>&1
+          status=$?
+          set -e
+          cat smoke.log
+          if [[ $status -ne 124 ]]; then
+            echo "Expected the app to stay alive until timeout; exit status was $status" >&2
+            exit 1
+          fi
+      - name: Optionally sign Linux assets
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+          MINISIGN_PASSWORD: ${{ secrets.MINISIGN_PASSWORD }}
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          assets=(release-assets/*.deb release-assets/*.rpm release-assets/*.AppImage)
+          if [[ -n "$MINISIGN_SECRET_KEY" && -n "$MINISIGN_PASSWORD" ]]; then
+            key="$RUNNER_TEMP/agent-gui-minisign.key"
+            printf '%s\n' "$MINISIGN_SECRET_KEY" > "$key"
+            chmod 600 "$key"
+            for asset in "${assets[@]}"; do
+              minisign -S -s "$key" -P "$MINISIGN_PASSWORD" -m "$asset"
+              minisign -V -P "$MINISIGN_PASSWORD" -m "$asset"
+            done
+            rm -f "$key"
+          fi
+          if [[ -n "$GPG_PRIVATE_KEY" && -n "$GPG_PASSPHRASE" ]]; then
+            export GNUPGHOME
+            GNUPGHOME=$(mktemp -d)
+            trap 'rm -rf "$GNUPGHOME"' EXIT
+            chmod 700 "$GNUPGHOME"
+            printf '%s\n' "$GPG_PRIVATE_KEY" > "$GNUPGHOME/private.asc"
+            gpg --batch --import "$GNUPGHOME/private.asc"
+            fingerprint=$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1 == "fpr" { print $10; exit }')
+            test -n "$fingerprint"
+            for asset in "${assets[@]}"; do
+              gpg --batch --yes --pinentry-mode loopback --passphrase "$GPG_PASSPHRASE" \
+                --local-user "$fingerprint" --armor --detach-sign --output "$asset.asc" "$asset"
+              gpg --batch --verify "$asset.asc" "$asset"
+            done
+          fi
+          cd release-assets
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\0' | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Upload verified Linux assets
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-linux-release
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 14
+
+  experimental:
+    name: Experimental ${{ matrix.os }}
+    needs: linux
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - name: Build experimental bundles
+        uses: tauri-apps/tauri-action@v0
+        with:
+          # Experimental builds never create or upload to a GitHub Release.
+          args: ""
+      - name: Upload experimental workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: experimental-${{ matrix.os }}
+          path: |
+            src-tauri/target/release/bundle/**/*.dmg
+            src-tauri/target/release/bundle/**/*.msi
+            src-tauri/target/release/bundle/**/*.exe
+          if-no-files-found: warn
+          retention-days: 14
+
+  draft:
+    name: Create or update draft prerelease
+    if: github.ref_type == 'tag'
+    needs: linux
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-linux-release
+          path: release-assets
+      - name: Draft safely
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          prerelease=false
+          if [[ "$TAG" == *-* ]]; then
+            prerelease=true
+          fi
+          cat > release-notes.md <<'EOF'
+          Agent-GUI prerelease. Linux deb, rpm, and AppImage are the verified release assets.
+          See CHANGELOG.md for completed and pending work. macOS and Windows builds are experimental.
+          Builds are unsigned unless .minisig or .asc signatures are attached. No auto-update or crash telemetry.
+          This is not an official xAI product.
+          EOF
+          if gh release view "$TAG" --json isDraft > release.json 2> release-error.log; then
+            if [[ $(jq -r '.isDraft' release.json) != true ]]; then
+              echo "Refusing to modify published release $TAG" >&2
+              exit 1
+            fi
+            gh release edit "$TAG" --title "Agent-GUI $TAG" --notes-file release-notes.md --draft --prerelease="$prerelease"
+          else
+            # A failed lookup may be a missing release or an API error. Creation is
+            # safe in both cases: an existing release makes this command fail.
+            gh release create "$TAG" --verify-tag --draft --title "Agent-GUI $TAG" \
+              --notes-file release-notes.md --prerelease="$prerelease" release-assets/*
+          fi
+          gh release upload "$TAG" release-assets/* --clobber
+          gh release view "$TAG" --json isDraft,isPrerelease,tagName

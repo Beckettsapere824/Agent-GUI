@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { cancelSessionApprovals } from "../agent/approval";
 import { agentRuntime } from "../agent/runtime";
-import type { AgentSessionInfo, GrokAttachOptions } from "../agent/types";
+import type { AgentSessionInfo, CursorAttachOptions, GrokAttachOptions } from "../agent/types";
 import { autoMapEvent } from "../graph/autoMap";
 import { getPlatform } from "../platform";
 import type { NormalizedEvent } from "../runtime/transcript";
@@ -27,6 +27,7 @@ interface SessionState {
   attachTail: (path: string) => Promise<void>;
   attachStdio: (command: string, cwd?: string) => Promise<void>;
   attachGrok: (opts: GrokAttachOptions) => Promise<void>;
+  attachCursor: (opts: CursorAttachOptions) => Promise<void>;
   stopSession: (id: string) => void;
   stopActive: () => void;
   detachAll: () => void;
@@ -210,6 +211,12 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     bindHandle(h);
   },
 
+  attachCursor: async (opts) => {
+    if (get().exclusive) get().stopActive();
+    const h = await agentRuntime.attachCursor(opts);
+    bindHandle(h);
+  },
+
   stopSession: (id) => {
     cancelSessionApprovals(id);
     const u = unsubs.get(id);
@@ -218,6 +225,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     agentRuntime.detach(id);
     void import("../platform").then(async ({ getPlatform }) => {
       const p = await getPlatform();
+      if (p.stopProcess) await p.stopProcess(id).catch(() => undefined);
       if (p.killStream) await p.killStream(id).catch(() => undefined);
     });
     const next = agentRuntime.listSessions();
@@ -250,6 +258,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       agentRuntime.detach(s.id);
       void import("../platform").then(async ({ getPlatform }) => {
         const p = await getPlatform();
+        if (p.stopProcess) await p.stopProcess(s.id).catch(() => undefined);
         if (p.killStream) await p.killStream(s.id).catch(() => undefined);
       });
     }

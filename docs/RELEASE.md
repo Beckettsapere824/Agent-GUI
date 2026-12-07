@@ -1,19 +1,40 @@
 # Building and cutting a release
 
-No git tag and no GitHub Release were created with the packaging work. The version field is still `0.1.0`. Installers from the workflow below are **unsigned**. There is no auto-update and no crash telemetry.
+**v0.1.0-pre.1 is already published** from `ccea00f` with Linux deb, rpm, and AppImage assets. Its macOS and Windows workflow runs failed. **v0.2.0-pre.1 is in preparation** as a Linux-first release.
 
 This is not an official xAI build.
 
-## What you can run today
+## Release policy
 
-| How | Needs | Grok network |
-| --- | --- | --- |
-| `npm run dev` | Node 22 | Vite proxy `/__agent-os/xai`, then `api.x.ai` if that route is missing. Key: `VITE_XAI_API_KEY` or paste. |
-| `npm run preview` | A prior `npm run build` | Direct `fetch` to `api.x.ai` from the browser. CORS is up to xAI. No Vite proxy. |
-| `npm run tauri:dev` | Node, Rust, Tauri prerequisites | Rust command. Key: paste, `XAI_API_KEY`, or `~/.agent-os/xai_api_key`. |
-| `npm run tauri:build` | Same as tauri dev | Same Rust command. The window loads `dist/`. It does not start Vite. |
+| Rule | Behavior |
+| --- | --- |
+| Linux | Required release gate: tests, harness audits, bundle checks, and an Xvfb smoke launch must pass |
+| macOS / Windows | Experimental jobs with `continue-on-error`; workflow artifacts only |
+| Tag `v*` | Creates a **draft** GitHub Release after the Linux gate passes |
+| Tag containing `-` | Marks the draft as a prerelease |
+| Manual dispatch | Builds and uploads workflow artifacts; creates no release |
+| Signing | Unsigned by default; optional Linux minisign/GPG signatures when secrets are configured |
+| Publication | Separate maintainer action after inspecting the draft and assets |
 
-Demo, scripted loop, and handoff never need a key.
+A draft can remain after a failed or interrupted run. Inspect it before publishing. The workflow refuses to upload to an already-published release with the same tag.
+
+## Local verification
+
+Prerequisites: Node 22, stable Rust (`rust-toolchain.toml`), and [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/).
+
+```bash
+npm ci
+npm test
+npm run check:grok
+cargo test --manifest-path src-tauri/Cargo.toml
+./audit-harness.sh
+./tools/assert_no_stub.sh
+npm run tauri:build
+```
+
+`npm run tauri build -- --no-bundle` stops after the executable. The retained Rust package name produces `src-tauri/target/release/agent-os` on Linux. It does not start Vite.
+
+A full `npm run tauri:build` tries `bundle.targets: all`: deb, rpm, and AppImage on Linux; dmg on macOS; MSI or NSIS on Windows. A missing packager can fail a target after the binary links.
 
 Confirm a production bundle does not contain a dev key:
 
@@ -22,52 +43,62 @@ VITE_XAI_API_KEY=sk-should-not-ship npm run build
 grep -R sk-should-not-ship dist && echo LEAK || echo "no baked key"
 ```
 
-## Local installer
-
-Prerequisites: [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) and the stable Rust toolchain (`rust-toolchain.toml`).
-
-```bash
-npm install
-npm test
-npm run tauri:build
-```
-
-`npm run tauri build -- --no-bundle` stops after the executable. On this tree that produced `src-tauri/target/release/agent-os` (Linux, release profile). Launched with no `XAI_API_KEY` and with the Vite server stopped, the window badge was TAURI and the Grok bar said there was no key.
-
-A full `npm run tauri:build` also tries installer bundles (`bundle.targets` is `all`: deb, rpm, AppImage on Linux; dmg on macOS; MSI or NSIS on Windows). A machine missing a packager can fail one of those targets after the binary has linked. No installer was published from this change, and no git tag was pushed.
-
-Run it with a key only if you want a live Grok loop:
-
-```bash
-XAI_API_KEY="…" ./src-tauri/target/release/agent-os
-```
-
-Or put the key in `~/.agent-os/xai_api_key` and start the app from a desktop launcher that does not inherit your shell. The file is one line. Do not commit it.
-
-To try the desktop path without a key: open the app, press `3`, run the scripted loop or Hand off. The Grok bar should say there is no key. **Run loop** records an error and does not call the network.
+To try the desktop path without a key, open the app, press `3`, and run the scripted loop or Hand off. The Grok bar should say there is no key. **Run loop** records an error and does not call the network.
 
 ## GitHub Actions
 
-`.github/workflows/ci.yml` runs on pull requests and on `main`: `npm ci`, `npm test`, `npm run build`, `npm run check:grok`, and `cargo test` for the desktop crate. It does not need secrets.
+### CI
 
-`.github/workflows/release.yml` builds unsigned desktop bundles.
+`.github/workflows/ci.yml` runs on pull requests and `main`:
 
-- **Actions → Desktop release → Run workflow** builds the three OS targets and uploads artifacts. It does not publish a release.
-- **Push a tag `v*`** (for example `v0.1.0`) and the same workflow opens a **draft** GitHub Release and attaches the bundles. Review the draft before publishing. The tag message should point at this file and at [CHANGELOG.md](../CHANGELOG.md).
+- `npm ci`, followed by a check that `package-lock.json` stayed unchanged
+- `npm test`
+- `npm run build`
+- `npm run check:grok`
+- `cargo test --manifest-path src-tauri/Cargo.toml`
+- `./audit-harness.sh`
+- `./tools/assert_no_stub.sh`
 
-Create the tag only after `npm run tauri:build` has succeeded on a machine you trust. This repository's history does not assume that tags already exist.
+CI uses no repository secrets.
+
+### Release workflow
+
+`.github/workflows/release.yml` uses `tauri-apps/tauri-action@v0` for builds.
+
+1. **Linux build — required.** Installs Tauri prerequisites, runs tests and harness audits, builds bundles, checks that deb/rpm/AppImage exist, and smoke-launches the release executable under Xvfb. The app must stay alive for the smoke interval; an early exit fails the gate.
+2. **Optional Linux signing.** Copies the bundles into the release asset set, adds minisign and/or GPG signatures when the corresponding secrets exist, and writes `SHA256SUMS`.
+3. **Experimental builds.** macOS and Windows run with `continue-on-error`. Their bundles are workflow artifacts and are not attached to the GitHub Release.
+4. **Draft publication.** On a tag, a separate job downloads the verified Linux asset set and creates or updates a draft. It sets `--prerelease` when the tag contains `-`. Manual runs stop after artifact upload.
+
+The Linux asset set contains the deb, rpm, AppImage, any `.minisig`/`.asc` signatures, and `SHA256SUMS`. Secret names and verification commands are in [docs/SIGNING.md](./SIGNING.md).
+
+## Cut v0.2.0-pre.1
+
+Complete R1–R4 acceptance evidence and the R5 Linux gate first. Keep the package, Tauri, Cargo, and tag versions aligned at `0.2.0-pre.1`.
 
 ```bash
-git tag -a v0.1.0 -m "Agent OS 0.1.0"
-git push origin v0.1.0
+git tag -a v0.2.0-pre.1 -m "Agent-GUI v0.2.0-pre.1"
+git push origin v0.2.0-pre.1
 ```
 
-Draft releases are not published until you click publish on GitHub. Code signing, Apple notarization, and a Windows certificate are not configured. Users on macOS and Windows will see the usual warning for an unsigned app.
+Then inspect **GitHub → Releases → v0.2.0-pre.1**:
 
-## Still not in this cut
+- The release is a draft and a prerelease.
+- Linux deb, rpm, AppImage, `SHA256SUMS`, and configured signatures are present.
+- The Linux workflow, smoke step, and tests passed.
+- Release notes state that macOS and Windows are experimental.
+- Any configured signature verifies with the published public key.
 
-- Signed or notarized installers
+Publish only after those checks. R6 records the post-tag and clean-install evidence.
+
+## Compatibility
+
+`v0.2.0-pre.1` retains `com.agentos.desktop`, `~/.agent-os`, the `agent-os` Rust crate/library, and the `agent-os` executable. This preserves app identity, stored data, API-key lookup, and the current launch path. R7 owns the migration to new names.
+
+## Outside this release
+
 - Auto-update
-- Crash reporting
-- A default model id (ids change; paste one or use **Models** when a key is set)
-- MCP as a tool bus
+- Crash telemetry
+- Native macOS notarization and Windows code signing
+- A default model id (paste one or use **Models**)
+- R7 identifier and storage migration

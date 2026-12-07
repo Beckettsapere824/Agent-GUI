@@ -1,6 +1,6 @@
 import { STDIO_TOOL_WAIT_COMMAND } from "../platform/stdioWait";
 
-export type AttachPresetKind = "demo" | "tail" | "stdio" | "grok";
+export type AttachPresetKind = "demo" | "tail" | "stdio" | "grok" | "cursor";
 
 export type AttachPreset = {
   id: string;
@@ -71,6 +71,13 @@ export const ATTACH_PRESETS: AttachPreset[] = [
     kind: "stdio",
     command: "git log -n 12 --oneline",
     suggestedProfileId: "research",
+  },
+  {
+    id: "cursor-acp",
+    name: "Cursor ACP",
+    description: "Focus the desktop Cursor ACP bar. Probes the executable before launching `agent acp`.",
+    kind: "cursor",
+    suggestedProfileId: "coding",
   },
   {
     id: "grok-turn",

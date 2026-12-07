@@ -2,7 +2,8 @@ import type { ActivityEvent, ActivityKind } from "../store/activityStore";
 import { useActivityStore } from "../store/activityStore";
 import { useGraphStore } from "../store/graphStore";
 import { getPlatform } from "../platform";
-import { applyHandoffToGraph, type HandoffCard } from "../agent/handoffModel";
+import { applyHandoffToGraph, ownershipCardFields, ownershipFromCard, type HandoffCard } from "../agent/handoffModel";
+import { useOwnershipStore } from "../store/ownershipStore";
 import {
   mergeSteps,
   parseSessionHandoff,
@@ -44,12 +45,13 @@ function cardToState(card: HandoffCard): AgentHandoffState {
     status: card.status,
     session: card.sessionId,
     owner: card.ownerNodeId,
+    ownership: ownershipFromCard(card),
   };
 }
 
 let chain: Promise<void> = Promise.resolve();
 
-function enqueue(job: () => Promise<void>): Promise<void> {
+export function enqueueHarnessWrite(job: () => Promise<void>): Promise<void> {
   const run = chain.then(job, job);
   chain = run.then(
     () => undefined,
@@ -69,7 +71,7 @@ async function readText(name: "session-handoff.md" | "runs.md"): Promise<string 
 
 /** Write the step log from in-memory events. Keeps the current handoff card. */
 export function scheduleTracePersist(): void {
-  void enqueue(async () => {
+  void enqueueHarnessWrite(async () => {
     const current = await readText("session-handoff.md");
     if (current == null) return;
     const parsed = parseSessionHandoff(current);
@@ -87,7 +89,8 @@ export function scheduleTracePersist(): void {
 
 /** Record a settled handoff in session-handoff.md and prepend runs.md. */
 export function persistHandoffCard(card: HandoffCard): Promise<void> {
-  return enqueue(async () => {
+  void useOwnershipStore.getState().persistFromCard(card).catch(() => undefined);
+  return enqueueHarnessWrite(async () => {
     const current = await readText("session-handoff.md");
     if (current == null) return;
     const parsed = parseSessionHandoff(current);
@@ -130,6 +133,7 @@ export async function restoreHarnessTrace(): Promise<void> {
   const text = await readText("session-handoff.md");
   if (text == null) return;
   const parsed = parseSessionHandoff(text);
+  useOwnershipStore.getState().loadFromSessionHandoff(text);
 
   if (useActivityStore.getState().events.length === 0 && parsed.steps.length > 0) {
     const restored: ActivityEvent[] = parsed.steps.map((step, index) => {
@@ -164,7 +168,11 @@ export async function restoreHarnessTrace(): Promise<void> {
     status: parsed.handoff.status === "none" ? "cancelled" : parsed.handoff.status,
     sessionId: parsed.handoff.session,
     ownerNodeId: parsed.handoff.status === "accepted" ? parsed.handoff.owner || parsed.handoff.to : "",
+    ...ownershipCardFields(useOwnershipStore.getState().ownership),
   };
+  if (parsed.handoff.status !== "accepted") {
+    Object.assign(card, { owners: undefined, queuedNodeIds: undefined, history: undefined, updatedAt: undefined });
+  }
   const current = useGraphStore.getState().graph;
   const next = applyHandoffToGraph(current, card);
   if (next !== current) useGraphStore.getState().replaceGraph(next);
