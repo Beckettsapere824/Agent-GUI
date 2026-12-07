@@ -35,6 +35,29 @@ jobs:
       - name: Verify the Cargo lockfile stayed clean
         run: git diff --exit-code -- src-tauri/Cargo.lock
 
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-evidence
+          path: |
+            .artifacts/
+            playwright-report/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
   harness:
     runs-on: ubuntu-latest
     steps:

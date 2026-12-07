@@ -1,6 +1,8 @@
 node_modules/
 .tools/
 .artifacts/
+playwright-report/
+test-results/
 dist/
 *.tsbuildinfo
 .DS_Store
