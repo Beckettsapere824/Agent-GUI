@@ -58,4 +58,4 @@ Latest verification:
 - `GOMAXPROCS=2 GOGC=50 npx vitest run tests/harness-gui.test.ts --maxWorkers=1 --minWorkers=1 --pool=forks --poolOptions.forks.singleFork`: **11 tests passed**.
 - `npx tsc -b --pretty false`: **exit 0** after concurrent voice/runtime edits settled.
 
-No browser automation package or browser MCP tool is available in this sandbox, so desktop and 720px interaction verification remains a follow-up. The sandbox also intermittently reports `pthread_create: Resource temporarily unavailable`; constraining the Go-based esbuild process and using one Vitest worker avoids the failure.
+Playwright covers the web shell at 1440px and 720px (`npm run test:e2e`). That is not a Tauri window. Headless GTK/Broadway against `.tools/gui-sysroot` dies on pixbuf PNG load (`docs/DESKTOP_SMOKE.md`); live Cursor ACP still needs a host with a real display (`./scripts/desktop-host-preflight.sh`). Constraining esbuild/Vitest to one worker avoids intermittent `pthread_create: Resource temporarily unavailable`.
