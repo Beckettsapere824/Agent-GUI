@@ -2,7 +2,7 @@
 
 ## Last updated
 
-2026-12-07
+2026-12-08
 
 ## Active feature
 
@@ -14,7 +14,7 @@
 
 | Field | Value |
 |-------|-------|
-| Last run duration | CI restoration and automated acceptance gates |
+| Last run duration | Recorded GTK/Broadway dead end; preflight on Cursor/WSL |
 | Feature started | R1 automated protocol and browser evidence complete; live Cursor desktop attach remains |
 | Expected remaining | R1 live Cursor attach/restart, R2–R4 desktop acceptance, R5 Linux build/smoke/tag; R6–R7 follow |
 
@@ -30,7 +30,8 @@
 - `./audit-harness.sh` and `./tools/assert_no_stub.sh` pass after the interrupted work is repaired.
 - Clean `npm ci`, 79 unit tests, production build, Grok protocol check, locked Cargo tests (5), and Playwright E2E pass. Screenshots are in `.artifacts/`.
 - Browser tests run in an isolated copy. Source `feature_list.json`, `progress.md`, `session-handoff.md`, and `runs.md` checksums stayed unchanged during E2E.
-- The nested repository history is restored at upstream `70e4010`; local work remains uncommitted. No upstream agent-harness change or push was made.
+- Headless Broadway + `.tools/gui-sysroot` is a documented dead end (`docs/DESKTOP_SMOKE.md`). Preflight exists; it is not ACP evidence.
+- Nested history was restored at upstream `70e4010`; current `main` includes the desktop-smoke notes. No upstream agent-harness change.
 
 ## What remains
 
@@ -56,6 +57,7 @@
 | Failure | Mitigation |
 |---------|------------|
 | Treating the ACP dependency as a completed Cursor attach | Require R1 protocol tests and desktop smoke evidence |
+| Retrying Broadway + `.tools/gui-sysroot` | gdk-pixbuf cannot decode PNG there; use a host that already shows GTK apps |
 | macOS/Windows failure blocks Linux | Keep experimental jobs continue-on-error and outside the release gate |
 | A tag publishes immediately | Keep `releaseDraft`/`--draft`; publication is manual |
 | Unsigned default is described as signed | Check for `.minisig`/`.asc` and verify with the published public key |

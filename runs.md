@@ -4,6 +4,14 @@ Newest at top.
 
 ---
 
+### 2026-12-08 — Record GTK/Broadway desktop-smoke dead end
+- **Feature:** R1
+- **Outcome:** diagnosis committed; live attach still open
+- **What advanced:** Wrote the last sandbox failure (Broadway up, pixbuf PNG abort, preload miss) into `docs/DESKTOP_SMOKE.md`. Added `scripts/desktop-host-preflight.sh`. Corrected `docs/HARNESS_GUI.md` so Playwright is not described as missing.
+- **Verification:** `./scripts/desktop-host-preflight.sh` exit 0 on Cursor/WSL (`DISPLAY=:0`). No Tauri window and no Cursor ACP session in this run.
+- **Handoff quality:** clean
+- **Notes:** `.tools/` stays gitignored. Next is `tauri:dev` or packaged `agent-os` on a host that already shows GTK/WebKit apps.
+
 ### 2026-12-08 — AgentPanel product name
 - **Feature:** R0 naming
 - **Outcome:** completed

@@ -196,8 +196,8 @@
         "Disconnect and restart preserve an accurate session state and emit inspectable evidence",
         "Automated protocol tests and a desktop smoke run cover attach, prompt, approval, and restart"
       ],
-      "evidence": "2026-12-07: ACP SDK plus CursorSession/protocol and desktop process host are implemented. Automated protocol tests (8), browser E2E (1), Cargo tests (5), and CI web/desktop gates pass. Live Cursor CLI attach/restart and desktop smoke evidence remain.",
-      "notes": "In progress; automated gates do not replace live Cursor acceptance. Record the exact Cursor/ACP CLI setup and desktop run."
+      "evidence": "2026-12-07: ACP SDK plus CursorSession/protocol and desktop process host are implemented. Automated protocol tests (8), browser E2E (1), Cargo tests (5), and CI web/desktop gates pass. 2026-12-08: headless GTK/Broadway+sysroot is a recorded dead end (docs/DESKTOP_SMOKE.md); live Cursor CLI attach/restart remains.",
+      "notes": "In progress; automated gates do not replace live Cursor acceptance. Do not retry .tools/gui-sysroot. Use scripts/desktop-host-preflight.sh then a real Tauri host."
     },
     {
       "id": "R2",

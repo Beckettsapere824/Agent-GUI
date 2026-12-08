@@ -47,6 +47,11 @@ Attach a real Cursor ACP session in the desktop host and record prompt, approval
 
 ## Log
 
+### 2026-12-08 — Desktop smoke is a pixbuf dead end, not ACP evidence
+
+- Broadway in the Docker sandbox started; GTK aborted on Adwaita PNG (`gdk-pixbuf-error-quark`). The preload `.so` did not load.
+- Next Cursor attach is on a real display (`docs/DESKTOP_SMOKE.md`, `scripts/desktop-host-preflight.sh`), not a sysroot.
+
 ### 2026-12-07 — CI restoration and automated acceptance
 
 - Preserved R1–R4 implementation work, repaired Git metadata, isolated E2E from real harness files, added Chromium CI, and fixed Runtime/Tauri/Cargo/feature-editing defects.
